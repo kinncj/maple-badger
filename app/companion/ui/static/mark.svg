@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MAPLE Badger">
+  <rect width="64" height="64" rx="14" fill="#141010"/>
+  <rect x="24" y="5" width="16" height="4" rx="2" fill="#F2A541"/>
+  <g fill="#E4572E" shape-rendering="crispEdges">
+    <rect x="10" y="18" width="8" height="32"/><rect x="46" y="18" width="8" height="32"/>
+    <rect x="18" y="18" width="6" height="12"/><rect x="24" y="26" width="6" height="12"/>
+    <rect x="34" y="26" width="6" height="12"/><rect x="40" y="18" width="6" height="12"/>
+  </g>
+</svg>

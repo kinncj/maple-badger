@@ -1,0 +1,16 @@
+[Unit]
+Description=maple-badger badge companion
+Documentation=https://github.com/kinncj/maple-badger
+After=network.target
+
+[Service]
+Type=simple
+ExecStart={{.ExecStart}}
+{{- range .Env}}
+Environment="{{.Key}}={{.Value}}"
+{{- end}}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,149 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/kinncj/maple-badger/app/companion/core/hooks"
+	"github.com/kinncj/maple-badger/app/companion/core/requests"
+)
+
+type fakeAPI struct {
+	connected    bool
+	answer       *requests.Answer
+	state        requests.State
+	asked        bool
+	cancelled    bool
+	cancelledIDs []string
+	pending      []requests.Request
+}
+
+func (f *fakeAPI) Health(context.Context) (map[string]any, error) {
+	return map[string]any{"badge": map[string]any{"connected": f.connected}}, nil
+}
+
+func (f *fakeAPI) Ask(context.Context, string, string, string, string, []string, time.Duration) (requests.Request, error) {
+	f.asked = true
+	return requests.Request{ID: "r1"}, nil
+}
+
+func (f *fakeAPI) WaitDone(ctx context.Context, _ string) (requests.Request, error) {
+	if f.state == requests.Pending {
+		<-ctx.Done()
+		return requests.Request{State: requests.Pending}, ctx.Err()
+	}
+	return requests.Request{State: f.state, Answer: f.answer}, nil
+}
+
+func (f *fakeAPI) Cancel(_ context.Context, id, _ string) (requests.Request, error) {
+	f.cancelled = true
+	f.cancelledIDs = append(f.cancelledIDs, id)
+	return requests.Request{}, nil
+}
+
+func (f *fakeAPI) List(context.Context, bool) ([]requests.Request, error) {
+	return f.pending, nil
+}
+
+func TestTerminalAnswerWithdrawsOnlyHookPrompts(t *testing.T) {
+	f := &fakeAPI{pending: []requests.Request{
+		{ID: "q", SessionID: "s", State: requests.Pending, Choices: []string{"A", "B", answerAtComputer}},
+		{ID: "gate", SessionID: "s", State: requests.Pending, Choices: hooks.ApprovalChoices},
+		{ID: "agent", SessionID: "s", State: requests.Pending, Choices: []string{"Yes", "No"}},
+		{ID: "other", SessionID: "t", State: requests.Pending, Choices: []string{"A", answerAtComputer}},
+	}}
+	post, err := hooks.Parse("claude", "", []byte(`{"hook_event_name":"PostToolUse","session_id":"x","tool_name":"AskUserQuestion","tool_input":{}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pre, _ := hooks.Parse("claude", "", []byte(`{"hook_event_name":"PreToolUse","session_id":"x","tool_name":"Bash"}`))
+	if !answeredElsewhere(post) || answeredElsewhere(pre) {
+		t.Fatal("PostToolUse should withdraw, PreToolUse should not")
+	}
+	withdraw(f, "s")
+	if strings.Join(f.cancelledIDs, ",") != "q,gate" {
+		t.Fatalf("cancelled %v, want q,gate", f.cancelledIDs)
+	}
+}
+
+func TestApproveUsesTheBadgeAnswerAndOtherwiseDefers(t *testing.T) {
+	ev := hooks.Event{Tool: "Bash"}
+	approveGrace = 0
+	t.Cleanup(func() { approveGrace = 5 * time.Second })
+
+	offline := &fakeAPI{}
+	if a := approve(offline, ev, "s", "a", time.Minute); a != hooks.Defer || offline.asked {
+		t.Fatalf("no badge: got %v, asked %v; want Defer without asking", a, offline.asked)
+	}
+
+	denied := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: 1}}
+	if a := approve(denied, ev, "s", "a", time.Minute); a != hooks.Deny {
+		t.Fatalf("Deny pressed: got %v", a)
+	}
+
+	unanswered := &fakeAPI{connected: true, state: requests.Pending}
+	if a := approve(unanswered, ev, "s", "a", 10*time.Millisecond); a != hooks.Defer || !unanswered.cancelled {
+		t.Fatalf("timeout: got %v, cancelled %v; want Defer and the badge prompt withdrawn", a, unanswered.cancelled)
+	}
+}
+
+func TestClaudeQuestionIsAnsweredOnTheBadge(t *testing.T) {
+	body := `{"hook_event_name":"PermissionRequest","session_id":"s1","tool_name":"AskUserQuestion",
+	"tool_input":{"questions":[{"question":"Which color?","header":"Color","multiSelect":false,
+	"options":[{"label":"Red","description":"r"},{"label":"Blue","description":"b"}]}]}}`
+	ev, err := hooks.Parse("claude", "", []byte(body))
+	if err != nil || !hooks.IsQuestion(ev) {
+		t.Fatalf("not a question: %v %+v", err, ev)
+	}
+
+	api := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: 1}}
+	answers, ok := answerQuestions(api, ev, "s", "a", time.Minute)
+	if !ok || answers["Which color?"] != "Blue" {
+		t.Fatalf("answers = %v, %v", answers, ok)
+	}
+	out := string(hooks.AnswerDecision(ev, answers))
+	for _, want := range []string{`"behavior":"allow"`, `"answers":{"Which color?":"Blue"}`, `"questions":[`} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("decision missing %s:\n%s", want, out)
+		}
+	}
+
+	// "Answer at the computer" (the last choice) leaves the question to the terminal.
+	api.answer = &requests.Answer{ChoiceIndex: 2}
+	if _, ok := answerQuestions(api, ev, "s", "a", time.Minute); ok {
+		t.Fatal("deferred answer was sent to Claude")
+	}
+}
+
+func TestCopilotAskUserIsAnsweredOnTheBadge(t *testing.T) {
+	args := `{"message":"Quick check","requestedSchema":{"properties":{
+		"role":{"type":"string","title":"What should the badge be?","oneOf":[{"const":"queue","title":"Attention queue"},{"const":"dash","title":"Dashboard"}]},
+		"ok":{"type":"boolean","title":"Ship it?"}}}}`
+	body, _ := json.Marshal(map[string]any{"sessionId": "s1", "toolName": "ask_user", "toolArgs": args})
+	ev, err := hooks.Parse("copilot", "preToolUse", body)
+	if err != nil || !hooks.IsQuestion(ev) {
+		t.Fatalf("not a question: %v %+v", err, ev)
+	}
+	if qs := hooks.Questions(ev); qs[0].Key != "role" || qs[1].Key != "ok" {
+		t.Fatalf("questions out of order: %+v", qs)
+	}
+
+	api := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: 1}}
+	answers, ok := answerQuestions(api, ev, "s", "a", time.Minute)
+	if !ok || answers["role"] != "dash" || answers["ok"] != false {
+		t.Fatalf("answers = %v, %v", answers, ok)
+	}
+	out := string(hooks.AnswerDecision(ev, answers))
+	if !strings.Contains(out, `"permissionDecision":"deny"`) || !strings.Contains(out, `\"role\":\"dash\"`) {
+		t.Fatalf("decision = %s", out)
+	}
+
+	// A free-text field can't be answered on the badge; the terminal keeps the prompt.
+	free, _ := json.Marshal(map[string]any{"toolName": "ask_user", "toolArgs": `{"message":"m","requestedSchema":{"properties":{"name":{"type":"string","title":"Name?"}}}}`})
+	if ev, _ := hooks.Parse("copilot", "preToolUse", free); hooks.IsQuestion(ev) {
+		t.Fatal("free-text question sent to the badge")
+	}
+}

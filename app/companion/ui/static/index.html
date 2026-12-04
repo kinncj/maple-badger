@@ -1,0 +1,466 @@
+<!doctype html>
+<!--
+  Direction contract (impeccable, Operate mode)
+  THESIS: the badger setup page is a sibling of Maple Harness's setup page (3.1): same warm paper, same
+          maple accent, and the same bones: a sidebar of short pages in groups, a status strip, a header
+          per page with at most one main button, Find anything, and a (?) beside each setting.
+  OWN-WORLD: Maple family (kinncj.github.io/maple-harness). Pinned by the brief; not reinvented.
+  STORY: open from `maple-badger ui`, see what the badge is showing (Overview), change a setting, connect a
+         harness or add the skill to a project, send a test question and answer it on the badge.
+  FIRST VIEWPORT: status strip, Overview header, the agents the badge is showing right now.
+  FORM: standard settings pages, no emulator. Seed 216100e5 re-rolled by the user to the standard.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>MAPLE Badger setup</title>
+<link rel="icon" href="/ui/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ui/app.css">
+<script src="/ui/theme.js"></script>
+<script src="/ui/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <button type="button" class="icon menu" id="menu" aria-expanded="false" aria-controls="side" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <a class="brand" href="#overview" aria-label="MAPLE Badger setup, overview">
+    <img src="/ui/logo.svg" alt="" width="132" height="34">
+  </a>
+  <span class="top-docs">Setup</span>
+  <span class="conn" id="conn" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="conn-l">Checking…</span></span>
+  <button type="button" class="icon theme" id="theme" aria-label="Colour theme: auto" title="Colour theme">
+    <svg class="i-auto" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+    <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+  </button>
+</header>
+
+<div class="layout">
+  <nav class="side" id="side" aria-label="Setup pages">
+    <div class="find" role="search">
+      <label class="vh" for="find">Find anything</label>
+      <input id="find" type="search" placeholder="Find anything" autocomplete="off" spellcheck="false"
+        role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list" aria-describedby="find-keys">
+      <kbd id="find-keys" aria-label="Shortcut: Command K or slash">⌘K</kbd>
+      <ul id="find-list" class="find-list" role="listbox" aria-label="Matches" hidden></ul>
+    </div>
+    <div class="group">
+      <h2 class="group-h">Watch</h2>
+      <ul>
+        <li><a href="#overview" data-page="overview">Overview</a></li>
+      </ul>
+    </div>
+    <div class="group">
+      <h2 class="group-h">Configure</h2>
+      <ul>
+        <li><a href="#badge" data-page="badge">Badge</a></li>
+        <li><a href="#wireless" data-page="wireless">Wireless</a></li>
+        <li><a href="#agents" data-page="agents">Agents</a></li>
+        <li><a href="#harness" data-page="harness">Connect a harness</a></li>
+        <li><a href="#projects" data-page="projects">Add to a project</a></li>
+      </ul>
+    </div>
+    <div class="group">
+      <h2 class="group-h">Check</h2>
+      <ul>
+        <li><a href="#try" data-page="try">Try it</a></li>
+        <li><a href="#next" data-page="next">Coming next</a></li>
+      </ul>
+    </div>
+    <p class="side-foot">Every setting has a command-line twin, shown under it.</p>
+  </nav>
+
+  <main id="main" class="doc" tabindex="-1">
+    <section class="panel signin" id="signin" hidden aria-labelledby="signin-h">
+      <h1 id="signin-h">Open this page from your terminal</h1>
+      <p id="signin-why">This page needs a one-time sign-in link so other websites can't change your settings.</p>
+      <p>Run this, and your browser opens signed in:</p>
+      <div class="codeblock"><pre><code>maple-badger ui</code></pre><button type="button" class="copy" data-copy="maple-badger ui">Copy</button></div>
+      <p class="hint">No companion running yet? Start it first with <code>maple-badger serve</code>.</p>
+    </section>
+
+    <div id="app" hidden>
+    <ul class="strip" aria-label="Status">
+      <li><a href="#badge"><span class="si-l">Badge</span><span class="si-v" id="s-badge">…</span></a></li>
+      <li><a href="#overview/ov-agents"><span class="si-l">Agents</span><span class="si-v" id="s-agents">…</span></a></li>
+      <li><a href="#overview/ov-questions"><span class="si-l">Questions</span><span class="si-v" id="s-questions">…</span></a></li>
+      <li><a href="#agents"><span class="si-l">Watching</span><span class="si-v" id="s-mirrors">…</span></a></li>
+    </ul>
+
+    <section class="page" id="p-overview" data-title="Overview" data-words="status live dashboard home now" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Overview</h1>
+          <p class="lede">What the badge is showing right now, and what's set up. It updates on its own.</p>
+        </div>
+        <a class="btn primary" href="#try">Send a test question</a>
+      </header>
+
+      <section aria-labelledby="ov-agents">
+        <h2 class="sec" id="ov-agents">Agents on the badge</h2>
+        <ul class="board" id="ov-agent-list" aria-live="polite"></ul>
+        <p class="empty" id="ov-agents-empty" hidden>No agents yet. Start one in Herdr or Rex, or <a href="#harness">connect a harness</a> so every session shows up here and on the badge.</p>
+      </section>
+
+      <section aria-labelledby="ov-muted-h" id="ov-muted" hidden>
+        <h2 class="sec" id="ov-muted-h">Hidden from the badge</h2>
+        <ul class="muted-list" id="ov-muted-list" aria-live="polite"></ul>
+        <p class="help" id="ov-muted-text"></p>
+      </section>
+
+      <section aria-labelledby="ov-questions">
+        <h2 class="sec" id="ov-questions">Waiting questions</h2>
+        <ul class="board" id="ov-q-list" aria-live="polite"></ul>
+        <p class="empty" id="ov-q-empty" hidden>Nothing waiting. When an agent asks, the question shows here and on the badge. Answer with a badge button or here, whichever is closer.</p>
+      </section>
+
+      <section aria-labelledby="ov-setup">
+        <h2 class="sec" id="ov-setup">What's set up</h2>
+        <dl class="glance">
+          <div><dt>Badge</dt><dd id="g-badge">…</dd></div>
+          <div><dt>Battery</dt><dd id="g-battery">…</dd></div>
+          <div><dt>Desk</dt><dd id="g-desk">…</dd></div>
+          <div><dt>Terminal mirrors</dt><dd id="g-herdr">…</dd></div>
+          <div><dt>Case lights</dt><dd id="g-lights">…</dd></div>
+          <div><dt>Default question time</dt><dd id="g-ttl">…</dd></div>
+        </dl>
+      </section>
+    </section>
+
+    <section class="page" id="p-badge" data-title="Badge" data-words="usb port serial cable device" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Badge</h1>
+          <p class="lede">Which USB port the badge is on. Auto-detect finds it by its USB ID, so most people never change this.</p>
+        </div>
+      </header>
+      <form class="card" id="f-badge" novalidate>
+        <div class="field">
+          <span class="lab"><label for="port">USB port</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-port" aria-label="More about usb port">?</button></span>
+          <div class="row">
+            <select id="port" name="port"></select>
+            <button type="button" class="btn ghost" id="port-refresh">Rescan</button>
+          </div>
+          <div class="field sub" id="port-custom-wrap" hidden>
+            <label for="port-custom">Device path</label>
+            <input id="port-custom" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="/dev/cu.usbmodem1201">
+          </div>
+          <p class="help" id="port-help">Plug the badge in with a data USB-C cable. The companion reconnects on its own.</p>
+          <p class="more" id="m-port" hidden>Default: Auto-detect. Pick a port only when more than one badge is plugged in. Pick No badge to run agents and this page without one. <span class="key">Setting: <code>badge_port</code></span></p>
+        </div>
+        <p class="note warn" id="restart-note" role="status" hidden>Saved. Restart <code>maple-badger serve</code> to switch ports. The badge is still using <code id="running-port"></code>.</p>
+        <p class="note" id="override-port" hidden>This run was started with <code>--port</code>, which overrides the saved value until the next restart.</p>
+        <div class="actions"><button class="btn primary" type="submit">Save badge settings</button><span class="saved" role="status" aria-live="polite"></span></div>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-port">maple-badger serve --port auto</code></div>
+      </form>
+    </section>
+
+    <section class="page" id="p-wireless" data-title="Wireless" data-words="bluetooth ble wifi wi-fi pair unpair battery install agent desk" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Wireless</h1>
+          <p class="lede">Use the badge away from the USB cable, over Bluetooth or Wi-Fi. Set it up once with the badge
+            plugged in; the link is encrypted with a key only this computer and the badge know.</p>
+        </div>
+      </header>
+      <div class="card" id="w-badge">
+        <h2 class="card-h" id="w-install-h">1. Put Agent Desk on the badge</h2>
+        <p class="help" id="w-usb">Checking the badge…</p>
+        <dl class="facts" id="w-facts" hidden>
+          <div><dt>Agent Desk in the badge menu</dt><dd id="w-app">…</dd></div>
+          <div><dt>Wi-Fi network saved on the badge</dt><dd id="w-ssid">…</dd></div>
+        </dl>
+        <div class="actions">
+          <button class="btn" type="button" id="w-install" disabled>Install Agent Desk</button>
+          <button class="btn ghost" type="button" id="w-refresh">Check again</button>
+        </div>
+        <p class="help">Copies the app to the badge's menu so it runs on battery. Takes about a minute: the badge restarts as a USB disk and back.</p>
+        <p class="note" id="w-install-result" role="status" hidden></p>
+        <div class="cli"><span>Same thing from a terminal</span><code>maple-badger badge install</code></div>
+      </div>
+
+      <form class="card" id="f-pair" novalidate>
+        <h2 class="card-h" id="w-pair-h">2. Pair</h2>
+        <div class="field check">
+          <input type="checkbox" id="p-ble" checked>
+          <div>
+            <label for="p-ble">Bluetooth</label>
+            <p class="help">Works anywhere near this computer, no network needed. The first time, macOS asks to let Badger use Bluetooth.</p>
+          </div>
+        </div>
+        <div class="field check">
+          <input type="checkbox" id="p-wifi">
+          <div>
+            <label for="p-wifi">Wi-Fi</label>
+            <p class="help" id="p-wifi-help">Badge and computer must be on the same network.</p>
+          </div>
+        </div>
+        <div id="p-wifi-fields" hidden>
+          <div class="row two">
+            <div class="field grow">
+              <label for="p-ssid">Network name</label>
+              <input id="p-ssid" type="text" autocomplete="off" spellcheck="false" maxlength="32" aria-describedby="p-ssid-help">
+              <p class="help" id="p-ssid-help">Leave blank to keep the network saved on the badge.</p>
+            </div>
+            <div class="field grow">
+              <label for="p-pass">Password</label>
+              <input id="p-pass" type="password" autocomplete="off" maxlength="63" aria-describedby="p-pass-help">
+              <p class="help" id="p-pass-help">Sent to the badge only. Not saved on this computer.</p>
+            </div>
+          </div>
+        </div>
+        <div class="actions"><button class="btn primary" type="submit" id="p-btn" disabled>Pair this badge</button></div>
+        <p class="note" id="p-result" role="status" hidden></p>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-pair">maple-badger pair --ble</code></div>
+      </form>
+
+      <div class="card">
+        <h2 class="card-h" id="w-paired-h">Paired badges</h2>
+        <ul class="projects" id="pairings" aria-live="polite"></ul>
+        <p class="help" id="pairings-empty">None yet.</p>
+        <p class="help" id="w-bridge" hidden></p>
+        <div class="cli"><span>Same thing from a terminal</span><code>maple-badger badge</code> · <code>maple-badger unpair</code></div>
+      </div>
+    </section>
+
+    <section class="page" id="p-agents" data-title="Agents" data-words="herdr rex github pull request review mirror lights led dnd face-down do not disturb timeout expire ttl" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Agents</h1>
+          <p class="lede">How the badge follows your agents. Changes apply right away, with no restart.</p>
+        </div>
+      </header>
+      <div class="card" id="muted" data-words="muted mute unmute snooze dismiss hidden badge actions">
+        <h2 class="card-h" id="muted-lab">Muted on the badge<button type="button" class="qm" aria-expanded="false" aria-controls="m-muted" aria-label="More about muted on the badge">?</button></h2>
+        <p class="help">On the badge, press SELECT on an item to open it on this computer, snooze it for an hour, dismiss it until it changes, or mute it. Muting a pull request hides its whole repository; muting an agent hides all its sessions. Unmute here, or on the badge from the hidden row at the bottom of its list, which can also show snoozed and dismissed items again.</p>
+        <p class="more" id="m-muted" hidden>Mutes, snoozes and dismissals are saved next to your settings (<code>muted.json</code>, <code>parked.json</code>) and survive restarts. Snoozes last an hour and dismissals until the item changes; Show again brings them all back early. Open on computer only accepts http and https links. Questions are never hidden, only statuses.</p>
+        <ul class="muted-list" id="muted-list" aria-labelledby="muted-lab"></ul>
+        <p class="help" id="muted-empty">Nothing muted, snoozed or dismissed.</p>
+      </div>
+      <form class="card" id="f-agents" novalidate>
+        <div class="field check">
+          <input type="checkbox" id="herdr" name="herdr">
+          <div>
+            <span class="lab"><label for="herdr">Show Herdr agents on the badge</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-herdr" aria-label="More about show herdr agents on the badge">?</button></span>
+            <p class="help">Reads which agents are working, blocked or idle in Herdr. Read-only: the badge never types into a Herdr pane.</p>
+            <p class="more" id="m-herdr" hidden>Default: on. Turn it off if you don't use Herdr; agents that call <code>maple-badger</code> or a harness hook still show up. <span class="key">Setting: <code>herdr_enabled</code></span></p>
+          </div>
+        </div>
+        <div class="field check">
+          <input type="checkbox" id="rex" name="rex">
+          <div>
+            <span class="lab"><label for="rex">Show Rex agents on the badge</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-rex" aria-label="More about show rex agents on the badge">?</button></span>
+            <p class="help">Finds Claude, Copilot, Codex, Cursor and other agent CLIs running in Rex terminals, plus any program that reports a status to Rex. Read-only, and it never starts Rex for you.</p>
+            <p class="more" id="m-rex" hidden>Default: on. Turn it off if you don't use Rex. <span class="key">Setting: <code>rex_enabled</code></span></p>
+          </div>
+        </div>
+        <div class="field check">
+          <input type="checkbox" id="github" name="github">
+          <div>
+            <span class="lab"><label for="github">Show pull requests that need you</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-github" aria-label="More about show pull requests that need you">?</button></span>
+            <p class="help">Reviews requested from you, and your open pull requests with failing checks, requested changes, running checks, or an approval ready to merge. Read-only, checked once a minute.</p>
+            <p class="more" id="m-github" hidden>Default: off. How it works: once a minute the companion runs one read-only query through the <code>gh</code> CLI you're already logged into (<code>gh api graphql</code>). It asks for your 20 most recent open pull requests, with their review decision and latest check status, and for open pull requests where your review is requested (<code>review-requested:@me</code>). Badger never sees or stores a GitHub token and never writes to GitHub; only the repository name, number, title and status reach the badge; the link stays on this computer for Open on computer. Drafts are skipped. If nothing shows up, run <code>gh auth status</code>. <span class="key">Setting: <code>github_enabled</code></span></p>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lab"><label for="interval">Check Herdr and Rex every</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-interval" aria-label="More about check herdr and rex every">?</button></span>
+          <div class="row unit"><input id="interval" type="number" min="1" max="60" step="1" inputmode="numeric" aria-describedby="interval-help"><span>seconds</span></div>
+          <p class="help" id="interval-help">1 to 60. Lower is snappier; 2 is a good default.</p>
+            <p class="more" id="m-interval" hidden>Default: 2 seconds. Raise it if you'd rather the companion asked less often; the badge updates a little later. <span class="key">Setting: <code>herdr_interval_seconds</code></span></p>
+        </div>
+        <div class="field">
+          <span class="lab"><label for="ttl">Questions stay open for</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-ttl" aria-label="More about questions stay open for">?</button></span>
+          <div class="row unit"><input id="ttl" type="number" min="1" max="60" step="1" inputmode="numeric" aria-describedby="ttl-help"><span>minutes</span></div>
+          <p class="help" id="ttl-help">Used when an agent doesn't say. After this the question disappears and the agent hears "expired". 1 to 60.</p>
+            <p class="more" id="m-ttl" hidden>Default: 5 minutes. An agent can pick its own time with <code>maple-badger ask --ttl</code>, up to an hour. <span class="key">Setting: <code>default_ttl_seconds</code></span></p>
+        </div>
+        <div class="field">
+          <span class="lab"><label for="lights">Case lights</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-lights" aria-label="More about case lights">?</button></span>
+          <select id="lights" name="lights" aria-describedby="lights-help">
+            <option value="all">Everything: questions, blocked agents, lost link</option>
+            <option value="questions">Questions only</option>
+            <option value="off">Off</option>
+          </select>
+          <p class="help" id="lights-help">A question pulses the four lights, and they blink fast when it's about to expire. They flash twice when your answer lands. With Everything, they also chase around the badge when an agent is blocked, and one light blinks if the link drops.</p>
+            <p class="more" id="m-lights" hidden>Default: Everything. Pick Questions only if the chase is distracting at your desk, or Off for a shared room. <span class="key">Setting: <code>lights</code></span></p>
+        </div>
+        <div class="field check">
+          <input type="checkbox" id="dnd-lights" name="dnd-lights">
+          <div>
+            <span class="lab"><label for="dnd-lights">Keep lights on when face-down</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-dnd-lights" aria-label="More about keep lights on when face-down">?</button></span>
+            <p class="help">Face-down is do not disturb: the screen goes dark and the buttons stop. With this on, the case lights still pulse for questions, so you can glance at the edge of the badge.</p>
+            <p class="more" id="m-dnd-lights" hidden>Default: on. Turn it off if face-down should mean fully dark, for example in meetings. <span class="key">Setting: <code>dnd_lights</code></span></p>
+          </div>
+        </div>
+        <p class="note" id="override-agents" hidden>This run was started with flags that override some of these until the next restart.</p>
+        <div class="actions"><button class="btn primary" type="submit">Save agent settings</button><span class="saved" role="status" aria-live="polite"></span></div>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-agents">maple-badger serve --herdr=true --rex=true --github=false --herdr-interval 2s --ttl 5m --lights all --dnd-lights=true</code></div>
+      </form>
+    </section>
+
+    <section class="page" id="p-harness" data-title="Connect a harness" data-words="hooks claude copilot codex kiro maple gemini opencode pi permission approve" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Connect a harness</h1>
+          <p class="lede">Hooks put every session on the badge, even when the agent never calls <code>maple-badger</code>: thinking,
+            running a tool, waiting on you, done. Pick your harness and paste the config where it says. This page
+            doesn't change any files.</p>
+        </div>
+      </header>
+      <div class="card">
+        <div class="field">
+          <label for="h-for">Harness</label>
+          <select id="h-for">
+            <option value="claude">Claude Code</option>
+            <option value="copilot">GitHub Copilot CLI</option>
+            <option value="codex">Codex</option>
+            <option value="kiro">Kiro</option>
+            <option value="maple">Maple Harness</option>
+            <option value="gemini">Gemini CLI</option>
+            <option value="opencode">opencode (plugin)</option>
+            <option value="pi">pi (extension)</option>
+          </select>
+        </div>
+        <div class="field check">
+          <input type="checkbox" id="h-gate" aria-describedby="h-gate-help">
+          <div>
+            <span class="lab"><label for="h-gate">Answer permission prompts on the badge</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-gate" aria-label="More about answering permission prompts">?</button></span>
+            <p class="help" id="h-gate-help">Allow, Deny or Ask at the computer. If no badge is connected or nobody answers in 2 minutes, the harness asks as usual.</p>
+            <p class="more" id="m-gate" hidden>Only Claude Code, Copilot CLI and Kiro accept an answer from a hook. Allow and Deny go back to the harness; Ask at the computer leaves the prompt on screen for you. Nothing is decided when the badge is away.</p>
+          </div>
+        </div>
+        <p class="help h-where">Put this in <code id="h-path">…</code></p>
+        <div class="codeblock tall"><pre><code id="h-code"></code></pre><button class="copy" type="button" id="h-copy">Copy</button></div>
+        <p class="help">Inside Herdr the hook only handles permission prompts, because Herdr already shows the pane.</p>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-hooks">maple-badger hooks print --for claude</code></div>
+      </div>
+
+      <form class="card" id="f-tailnet" data-words="tailscale tailnet remote another machine server ssh devbox codespace" novalidate>
+        <h2 class="card-h" id="tailnet-h">Agents on another machine</h2>
+        <div class="field check">
+          <input type="checkbox" id="tailnet" name="tailnet">
+          <div>
+            <span class="lab"><label for="tailnet">Accept agents over Tailscale</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-tailnet" aria-label="More about accepting agents over Tailscale">?</button></span>
+            <p class="help">Lets agents on a dev box, server or another laptop in your tailnet ask questions and post statuses here. The badge stays connected to this computer.</p>
+            <p class="more" id="m-tailnet" hidden>Default: off. The companion also listens on this computer's Tailscale address, on the same port. That listener serves only the agent API (questions, statuses, health) and needs the companion token; the setup page, settings and pairing stay on this computer only. Tailscale encrypts the traffic between machines. To revoke access, turn this off or delete the <code>token</code> file and restart. <span class="key">Setting: <code>tailnet_enabled</code></span></p>
+          </div>
+        </div>
+        <p class="note" id="tailnet-state" role="status" hidden></p>
+        <div id="tailnet-how" hidden>
+          <p class="help">On the other machine, install <code>maple-badger</code>, then set these two variables before starting the agent. Hooks and <code>maple-badger ask</code> use them automatically. Copy the token from <code>~/.config/badger/token</code> on this computer; this page never shows it.</p>
+          <div class="codeblock"><pre><code id="tailnet-code"></code></pre><button class="copy" type="button" id="tailnet-copy">Copy</button></div>
+        </div>
+        <p class="note" id="override-tailnet" hidden>This run was started with <code>--tailnet</code>, which overrides this until the next restart.</p>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-tailnet">maple-badger serve --tailnet=false</code></div>
+      </form>
+    </section>
+
+    <section class="page" id="p-projects" data-title="Add to a project" data-words="skill agent file install repository github claude" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Add to a project</h1>
+          <p class="lede">Copilot and Claude learn to use the badge from a skill and an agent file. Add them to each
+            project you work in; they go in <code>.github/</code> and <code>.claude/</code>, ready to commit.</p>
+        </div>
+      </header>
+      <div class="card">
+        <h2 class="card-h">Projects your agents are working in</h2>
+        <ul class="projects" id="projects-list" aria-live="polite"></ul>
+        <p class="help" id="projects-empty" hidden>No agents running in Herdr or Rex right now. Type a folder below instead.</p>
+        <form class="field" id="f-install" novalidate>
+          <label for="dir">Another project folder</label>
+          <div class="row">
+            <input id="dir" type="text" autocomplete="off" spellcheck="false" placeholder="/Users/you/code/my-project" aria-describedby="dir-help">
+            <button class="btn" type="submit">Add skill</button>
+          </div>
+          <p class="help" id="dir-help">The full path to the project's top folder.</p>
+        </form>
+        <p class="note" id="install-result" role="status" hidden></p>
+        <div class="cli"><span>Same thing from a terminal</span><code>maple-badger install-skills /path/to/project</code></div>
+      </div>
+    </section>
+
+    <section class="page" id="p-try" data-title="Try it" data-words="test question status send ask" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Try it</h1>
+          <p class="lede">Send something to the badge to check that everything is connected.</p>
+        </div>
+      </header>
+      <form class="card" id="f-question" novalidate>
+        <h2 class="card-h" id="t-ask-h">Ask a test question</h2>
+        <div class="field">
+          <label for="q">Question</label>
+          <input id="q" type="text" maxlength="280" value="Pick a color">
+        </div>
+        <fieldset class="field">
+          <legend>Choices <span class="help-inline">2 to 6, one per box</span></legend>
+          <div class="choices" id="choices">
+            <input type="text" maxlength="40" aria-label="Choice 1" value="Red">
+            <input type="text" maxlength="40" aria-label="Choice 2" value="Green">
+            <input type="text" maxlength="40" aria-label="Choice 3" value="Blue">
+            <input type="text" maxlength="40" aria-label="Choice 4">
+            <input type="text" maxlength="40" aria-label="Choice 5">
+            <input type="text" maxlength="40" aria-label="Choice 6">
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="ask-btn">Send to badge</button>
+          <button class="btn ghost" type="button" id="ask-cancel" hidden>Withdraw question</button>
+        </div>
+        <div class="result" id="ask-result" role="status" aria-live="polite" hidden></div>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-ask">maple-badger ask -q "Pick a color" -c Red -c Green -c Blue</code></div>
+      </form>
+
+      <form class="card" id="f-status" novalidate>
+        <h2 class="card-h" id="t-status-h">Post a test status</h2>
+        <div class="row two">
+          <div class="field">
+            <label for="st-state">State</label>
+            <select id="st-state">
+              <option value="working">Working</option>
+              <option value="blocked">Blocked</option>
+              <option value="idle">Idle</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="field grow">
+            <label for="st-text">Text</label>
+            <input id="st-text" type="text" maxlength="280" value="Hello from the setup page">
+          </div>
+        </div>
+        <div class="actions"><button class="btn" type="submit">Post status</button><span class="saved" role="status" aria-live="polite"></span></div>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-status">maple-badger status --state working --text "Hello from the setup page"</code></div>
+      </form>
+    </section>
+
+    <section class="page" id="p-next" data-title="Coming next" data-words="roadmap planned tailscale github jira teams outlook" hidden>
+      <header class="page-h">
+        <div>
+          <h1 tabindex="-1">Coming next</h1>
+          <p class="lede">What works today and what is planned.</p>
+        </div>
+      </header>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th scope="col">What</th><th scope="col">Kind</th><th scope="col">When</th></tr></thead>
+          <tbody>
+            <tr><td><strong>USB</strong>, <strong>Herdr</strong> and <strong>Rex</strong></td><td>Connection, agents</td><td><span class="tag ok">Works today</span></td></tr>
+            <tr><td><strong>Bluetooth</strong> and <strong>Wi-Fi</strong>: badge away from the laptop</td><td>Connection</td><td><span class="tag ok">Works today</span></td></tr>
+            <tr><td><strong>Harness hooks</strong>: Claude, Copilot, Kiro, Codex, Maple, Gemini, opencode, pi</td><td>Agents</td><td><span class="tag ok">Works today</span></td></tr>
+            <tr><td><strong>Agent questions</strong>: answer Claude and Copilot multiple-choice questions on the badge</td><td>Agents</td><td><span class="tag ok">Works today</span></td></tr>
+            <tr><td><strong>Desk sensing</strong>: face-down do-not-disturb, light dimming, battery level</td><td>Badge</td><td><span class="tag ok">Works today</span></td></tr>
+            <tr><td><strong>GitHub</strong>: review requests and your PRs' checks, mirrored as agents</td><td>Integration</td><td><span class="tag ok">Works today, off by default</span></td></tr>
+            <tr><td><strong>Tailscale</strong>: agents on another machine reach this badge</td><td>Connection</td><td><span class="tag ok">Works today, off by default</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="alert" hidden></div>
+</body>
+</html>

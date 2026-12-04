@@ -1,0 +1,18 @@
+# Build outputs (make build / dist / package)
+/bin/
+/dist/
+/badger
+/maple-badger
+
+# Tooling caches (sim venv, badge preview)
+/.cache/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+._*
+
+# Local state never belongs here (token, pairings live in ~/.config/badger)
+.env
+*.local.json

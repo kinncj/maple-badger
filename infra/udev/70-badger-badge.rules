@@ -1,0 +1,4 @@
+# GitHub Universe 2026 badge (RP2350 MicroPython CDC). Lets the logged-in user open
+# its serial port without joining the dialout group.
+# Install: sudo cp 70-badger-badge.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="1101", MODE="0660", TAG+="uaccess"
