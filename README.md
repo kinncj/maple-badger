@@ -2,7 +2,8 @@
 
 <img src="app/companion/ui/static/logo.svg" alt="MAPLE Badger" width="320">
 
-MAPLE Badger (`maple-badger`) is a desk companion for the GitHub Universe 2026 badge. Coding agents (Copilot, Claude) post status and
+MAPLE Badger (`maple-badger`) is a desk companion for the [Badger](https://badger.github.io/), the GitHub Universe 2026
+badge. Coding agents (Copilot, Claude) post status and
 multiple-choice questions; the badge shows them and returns the button answer. Agents that don't
 call `maple-badger` still show up: the companion mirrors agents running in Herdr panes and Rex terminals.
 
@@ -31,6 +32,9 @@ On Linux it also copies the udev rule to `~/.local/share/maple-badger/` and prin
 lets you open the badge without joining `dialout`. From source: `make install` (same place).
 
 ## Quickstart
+
+The best experience is agents running in [Herdr](https://github.com/herdrdev/herdr) panes plus `maple-badger hooks install`:
+Herdr shows every agent on the badge with no setup, and the hooks bring their questions and approvals to the buttons.
 
 ```sh
 make build                 # bin/maple-badger

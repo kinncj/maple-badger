@@ -9,6 +9,11 @@ There are three ways an agent reaches the badge, and you can use all of them at 
 
 <!-- toc -->
 
+> [!TIP] The best experience: Herdr plus hooks
+> Run your agents in [Herdr](https://github.com/herdrdev/herdr) panes and run `maple-badger hooks install`.
+> Herdr puts every agent on the badge as soon as it starts, with nothing to set up, and the hooks bring their
+> questions and approvals to the buttons. Under Herdr the hooks leave statuses to Herdr, so nothing shows twice.
+
 ## In plain words
 
 - **Run `maple-badger hooks install` once.** It finds Claude Code, Copilot CLI, Codex, Gemini, opencode, pi and Maple

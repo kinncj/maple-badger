@@ -76,7 +76,8 @@ maple-badger hooks install
 ```
 
 That adds hooks to every agent harness it finds, so their sessions appear on the badge without the agents doing
-anything. See [Connect your agents](agents.md) for the details, approvals on the badge (`--gate`), and agents that
+anything. For the best experience, run your agents in [Herdr](https://github.com/herdrdev/herdr) too: each
+pane shows up on the badge on its own. See [Connect your agents](agents.md) for the details, approvals on the badge (`--gate`), and agents that
 call `maple-badger` themselves.
 
 ## Next
