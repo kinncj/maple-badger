@@ -20,13 +20,13 @@ func badgeCmd(args []string) error {
 		return err
 	}
 	if len(args) > 0 && args[0] == "install" {
-		fmt.Fprintln(os.Stderr, "Installing Agent Desk; the badge restarts twice (up to a minute)...")
+		fmt.Fprintln(os.Stderr, "Installing Maple Badger; the badge restarts twice (up to a minute)...")
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		if err := c.InstallBadgeApp(ctx); err != nil {
 			return err
 		}
-		fmt.Println("Installed. Find Agent Desk in the badge menu.")
+		fmt.Println("Installed. Find Maple Badger in the badge menu.")
 		return nil
 	}
 	if len(args) > 0 {
@@ -79,7 +79,7 @@ func pair(args []string) error {
 	if p.BLE {
 		via = append(via, "Bluetooth")
 	}
-	fmt.Printf("Paired badge %s for %s. Unplug it and open Agent Desk from the badge menu.\n", p.ID, strings.Join(via, " and "))
+	fmt.Printf("Paired badge %s for %s. Unplug it and open Maple Badger from the badge menu.\n", p.ID, strings.Join(via, " and "))
 	return nil
 }
 

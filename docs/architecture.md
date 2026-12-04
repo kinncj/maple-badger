@@ -11,7 +11,7 @@ flowchart LR
     API[Companion API] --> S[(Request store<br/>source of truth)]
     S --> B[Badge session]
   end
-  B <-->|newline JSON<br/>USB serial raw REPL| BA[Badge app<br/>AGENT DESK]
+  B <-->|newline JSON<br/>USB serial raw REPL| BA[Badge app<br/>Maple Badger]
 ```
 
 ## Responsibilities
@@ -52,8 +52,10 @@ posted through the API expire after the status TTL.
   `$BADGER_HOME/token` (0600).
 - Dev mode runs the badge app through the raw REPL, so the companion must be running. In this mode the
   firmware's `run()` does not present frames, so the app calls `display.update()` itself at the end of
-  each `update()`. The setup page's "Install Agent Desk" also copies the app and its menu icon to
-  `/system/apps` in MSC mode, so it starts from the badge menu.
+  each `update()`. The setup page's "Install on badge" also copies the app and its menu icon to
+  `/system/apps/maple_badger` in MSC mode, so it starts from the badge menu as "Maple Badger" (the
+  stock menu title-cases the folder name on `_`). Install also removes `/system/apps/agent_desk`, the
+  folder earlier versions used, when it holds our app.
 
 ## Failure modes
 

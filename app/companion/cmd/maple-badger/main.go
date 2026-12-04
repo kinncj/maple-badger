@@ -55,7 +55,7 @@ Usage:
   maple-badger list    [--all]
   maple-badger answer  ID CHOICE_INDEX [--version N] [--session ID]
   maple-badger cancel  ID [--session ID]
-  maple-badger badge   [install]          show pairing state, or put Agent Desk in the badge menu (USB)
+  maple-badger badge   [install]          show pairing state, or put Maple Badger in the badge menu (USB)
   maple-badger pair    [--ble] [--wifi] [--wifi-ssid NAME]   key the USB badge for wireless use
   maple-badger unpair  [--id ID]          forget a badge (the USB one by default)
   maple-badger uninstall [--dry-run] [--yes] [--keep-hooks] [--keep-data]

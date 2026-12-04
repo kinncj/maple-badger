@@ -9,7 +9,7 @@ call `maple-badger` still show up: the companion mirrors agents running in Herdr
 | Component | Path | Language |
 |---|---|---|
 | Companion host + CLI (`maple-badger`) | `app/companion` | Go, single binary |
-| Badge app ("AGENT DESK") | `app/badge/companion` | MicroPython, embedded in the binary |
+| Badge app ("Maple Badger") | `app/badge/companion` | MicroPython, embedded in the binary |
 | Agent skill + agent | `app/skills`, `app/agents` | Markdown |
 | Tests | `tests/` | Go |
 | Docs / ADRs | `docs/` | Markdown |
@@ -112,8 +112,8 @@ and the selection glide. Set `BADGER_SIM_FONT` to a Mona Sans `.ttf` to match th
 table in the badge app (from `logo.svg`) and the 48×48 menu `icon.png` (from `mark.svg`). `make lint` fails if either
 is stale.
 
-The setup page's "Install Agent Desk" writes `icon.png` next to the app. The badge's stock menu draws only its built-in
-icons, so Agent Desk keeps the default icon until the menu is patched with badger/home's
+The setup page's "Install on badge" writes `icon.png` next to the app. The badge's stock menu draws only its built-in
+icons, so Maple Badger keeps the default icon until the menu is patched with badger/home's
 [`patch_menu_icons.py`](https://github.com/badger/home/blob/main/.github/skills/hyb26-skill/references/menu-icons.md).
 That edits a system file, so badger does not do it for you.
 

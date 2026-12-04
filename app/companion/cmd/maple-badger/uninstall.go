@@ -110,7 +110,7 @@ func leftovers(out io.Writer) {
 	}
 	notes = append(notes,
 		"Skills added with `maple-badger install-skills` stay in each project (.github/skills, .claude/skills).",
-		"The badge keeps Agent Desk in its menu; delete /system/apps/agent_desk over USB mass storage to remove it.",
+		"The badge keeps Maple Badger in its menu; delete /system/apps/maple_badger over USB mass storage to remove it.",
 		"The maple-badger binaries themselves are not removed.",
 	)
 	fmt.Fprintln(out, "Left in place:")

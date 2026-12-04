@@ -157,7 +157,7 @@ func (s *Service) Unpair(ctx context.Context, id string) error {
 	return s.Badges.Delete(id)
 }
 
-// InstallApp puts Agent Desk in the badge menu so it runs without USB.
+// InstallApp puts Maple Badger in the badge menu so it runs without USB.
 func (s *Service) InstallApp(ctx context.Context) error {
 	if s.USB == nil {
 		return badge.ErrNoUSB

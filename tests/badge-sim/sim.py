@@ -95,7 +95,7 @@ sys.modules["missing_details"].mona_sans = lambda: "mona"
 sys.modules["select"].poll = lambda: None
 sys.modules["select"].POLLIN = 1
 
-g = {"__name__": "agent_desk", "screen": screen, "badge": badge, "color": Color,
+g = {"__name__": "maple_badger", "screen": screen, "badge": badge, "color": Color,
      "image": types.SimpleNamespace(X2=2, X4=4, X=1), "display": types.SimpleNamespace(update=lambda: None),
      "HIRES": 1, "run": lambda f: None}
 for b in ("UP", "DOWN", "LEFT", "RIGHT", "SELECT", "A", "B", "C", "HOME"):

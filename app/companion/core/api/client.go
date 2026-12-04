@@ -165,7 +165,7 @@ func (c *Client) Unpair(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodDelete, "/v1/badge/pair?id="+url.QueryEscape(id), nil, nil)
 }
 
-// InstallBadgeApp puts Agent Desk in the badge menu.
+// InstallBadgeApp puts Maple Badger in the badge menu.
 func (c *Client) InstallBadgeApp(ctx context.Context) error {
 	return c.do(ctx, http.MethodPost, "/v1/badge/install", nil, nil)
 }

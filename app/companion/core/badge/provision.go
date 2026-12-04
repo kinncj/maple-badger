@@ -14,15 +14,23 @@ import (
 	"time"
 )
 
-// AppSlug is the badge menu folder the companion installs into; the menu
-// shows it as "Agent Desk".
-const AppSlug = "agent_desk"
+// AppSlug is the badge menu folder the companion installs into. The stock
+// menu splits folder names on "_" and capitalises each word, so it shows
+// "Maple Badger" (a hyphen would read "Maple-badger").
+const AppSlug = "maple_badger"
+
+// legacySlugs are folders earlier versions installed into. Install removes
+// them, but only when they hold our app, so the menu has one entry.
+var legacySlugs = []string{"agent_desk"}
+
+// appMarker appears in every version of the badge app's docstring.
+var appMarker = []byte("the badge side of MAPLE Badger")
 
 // Info is what the companion can learn about a USB-connected badge.
 type Info struct {
 	BadgeID      string `json:"badge_id"`      // from /state/badger.json, empty when unpaired
 	WiFiSSID     string `json:"wifi_ssid"`     // network saved in the badge's secrets.py
-	AppInstalled bool   `json:"app_installed"` // Agent Desk is in the badge menu
+	AppInstalled bool   `json:"app_installed"` // the app is in the badge menu (current folder)
 	Configured   string `json:"configured"`    // links in /state/badger.json, e.g. "wifi,ble"
 }
 
@@ -210,10 +218,26 @@ func writeApp(vol string, src, icon []byte) error {
 	if err := writeVerified(filepath.Join(dir, "__init__.py"), src); err != nil {
 		return err
 	}
-	if icon == nil {
-		return nil
+	if icon != nil {
+		if err := writeVerified(filepath.Join(dir, "icon.png"), icon); err != nil {
+			return err
+		}
 	}
-	return writeVerified(filepath.Join(dir, "icon.png"), icon)
+	return removeLegacy(vol)
+}
+
+func removeLegacy(vol string) error {
+	for _, slug := range legacySlugs {
+		dir := filepath.Join(vol, "apps", slug)
+		src, err := os.ReadFile(filepath.Join(dir, "__init__.py"))
+		if err != nil || !bytes.Contains(src, appMarker) {
+			continue
+		}
+		if err := os.RemoveAll(dir); err != nil {
+			return fmt.Errorf("remove old app folder %s: %w", slug, err)
+		}
+	}
+	return nil
 }
 
 // writeVerified writes and syncs data, then reads it back: the badge disk is

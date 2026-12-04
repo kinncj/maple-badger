@@ -123,7 +123,7 @@ LEFT/RIGHT move along the pages in that order; marks at the bottom right show wh
 
 `ping` is sent every 5 s as a liveness signal. The badge runs a garbage collection first, so `mf` is the free heap after collection; it should stay flat. The companion logs it every 5 minutes and warns below 1 MB. The heap is about 8 MB of PSRAM.
 
-If a frame raises an error, the app keeps running, shows a short notice and saves the first traceback of the run to `/state/agent_desk_error.txt` (up to 1.5 KB). The next `hello` carries it as `err`, the companion logs it as a warning, and the badge deletes the file.
+If a frame raises an error, the app keeps running, shows a short notice and saves the first traceback of the run to `/state/maple_badger_error.txt` (up to 1.5 KB). The next `hello` carries it as `err`, the companion logs it as a warning, and the badge deletes the file.
 
 Host lines over 32 KB are dropped on the badge. A sync is a few KB.
 

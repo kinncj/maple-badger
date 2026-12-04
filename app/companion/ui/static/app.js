@@ -664,7 +664,7 @@ async function postStatus(e) {
 
 const BRIDGE = {
   starting: ["warn", "Bluetooth helper starting"],
-  scanning: ["warn", "Bluetooth: looking for the badge. Open Agent Desk on it, unplugged."],
+  scanning: ["warn", "Bluetooth: looking for the badge. Open Maple Badger on it, unplugged."],
   connected: ["ok", "Bluetooth: connected"],
   error: ["off", "Bluetooth helper hit an error"],
   stopped: ["", "Bluetooth helper stopped"],
@@ -685,7 +685,7 @@ function renderWireless() {
     $("w-usb").textContent = b.badge_id ? "Badge on USB, paired as " + b.badge_id + (b.configured ? " (" + b.configured.replace(",", " and ") + ")" : "") + "." : "Badge on USB, not paired yet.";
     pip($("w-app"), b.app_installed ? "ok" : "warn", b.app_installed ? "Installed" : "Not yet");
     $("w-ssid").textContent = b.wifi_ssid || "None";
-    $("w-install").textContent = b.app_installed ? "Reinstall Agent Desk" : "Install Agent Desk";
+    $("w-install").textContent = b.app_installed ? "Reinstall on badge" : "Install on badge";
     $("p-ssid").placeholder = b.wifi_ssid || "Your network name";
     $("p-ssid-help").textContent = b.wifi_ssid ? "Leave blank to keep " + b.wifi_ssid + ", saved on the badge." : "The badge has no saved network; enter one.";
   }
@@ -769,7 +769,7 @@ async function installApp() {
   note(out, "", "Installing. The badge restarts as a USB disk, then comes back. Don't unplug it.");
   try {
     await busy($("w-install"), "Installing…", () => api("POST", "/v1/badge/install"));
-    note(out, "ok", "Agent Desk is in the badge menu. Now pair below.");
+    note(out, "ok", "Maple Badger is in the badge menu. Now pair below.");
   } catch (e) {
     note(out, "err", e.message);
   }
@@ -794,7 +794,7 @@ async function pair(e) {
   try {
     const p = await busy($("p-btn"), "Pairing…", () => api("POST", "/v1/badge/pair", body));
     $("p-pass").value = "";
-    const how = body.ble ? "Unplug the badge, or open Agent Desk from its menu, and it connects over " + (body.wifi ? "Bluetooth or Wi-Fi." : "Bluetooth.") : "Unplug the badge and it joins Wi-Fi.";
+    const how = body.ble ? "Unplug the badge, or open Maple Badger from its menu, and it connects over " + (body.wifi ? "Bluetooth or Wi-Fi." : "Bluetooth.") : "Unplug the badge and it joins Wi-Fi.";
     note(out, "ok", "Paired as " + p.id + ". " + how);
     const v = await api("GET", "/v1/settings");
     state.view = v;

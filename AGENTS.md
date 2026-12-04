@@ -16,7 +16,7 @@ badge or on the setup page.
 | Companion host + CLI (`maple-badger`) | `app/companion/cmd/maple-badger`, `app/companion/core/*` | Go, single binary |
 | Bluetooth helper (`maple-badger-ble`) | `app/companion/cmd/maple-badger-ble` | Go |
 | Setup page (served at `127.0.0.1:7341/ui/`) | `app/companion/ui/static` | Plain HTML/CSS/JS, embedded |
-| Badge app "Agent Desk" | `app/badge/companion/__init__.py` | MicroPython, embedded via `app/badge/embed.go` |
+| Badge app "Maple Badger" | `app/badge/companion/__init__.py` | MicroPython, embedded via `app/badge/embed.go` |
 | Badge asset generator | `app/badge/tools/assets.py` | Python (Pillow) |
 | Agent skill + agent | `app/skills/badge-companion`, `app/agents` | Markdown |
 | Login service templates, udev rule | `infra/` | launchd / systemd / udev |
@@ -69,7 +69,7 @@ make run-headless     # API only, no badge
   (snoozed / dismissed / muted items, survives restarts), `ble-bridge.log`.
 - The badge enumerates as `/dev/cu.usbmodem*` on macOS.
 - The user runs `bin/maple-badger serve` themselves. Changes to Go code or the embedded badge app need a
-  restart of `serve`, and badge app changes also need "Install Agent Desk" from the setup page.
+  restart of `serve`, and badge app changes also need "Install on badge" from the setup page.
 
 ## Working on the badge app
 

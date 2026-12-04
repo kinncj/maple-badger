@@ -1,5 +1,5 @@
 """
-Agent Desk: the badge side of MAPLE Badger (the badger companion).
+Maple Badger badge app: the badge side of MAPLE Badger (the maple-badger companion).
 
 Shows agent questions sent by the host companion and lets you answer with the
 buttons. When nothing is waiting, shows what your agents are doing.
@@ -127,7 +127,7 @@ def emit(msg):
         link.send("@B " + json.dumps(msg) + "\n")
 
 
-ERROR_FILE = "/state/agent_desk_error.txt"
+ERROR_FILE = "/state/maple_badger_error.txt"
 ERROR_MAX = 1500  # bytes of traceback kept and reported
 
 
