@@ -2,6 +2,8 @@ module github.com/kinncj/maple-badger
 
 go 1.26.5
 
+toolchain go1.26.11
+
 require go.bug.st/serial v1.8.0
 
 require (
