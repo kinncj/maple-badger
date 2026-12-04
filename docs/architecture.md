@@ -62,6 +62,8 @@ posted through the API expire after the status TTL.
 | Failure | Effect | Recovery |
 |---|---|---|
 | Badge unplugged / crashed | Badge shows "offline" after 8 s without sync | Session reconnects with exponential backoff |
+| No badge on USB (on Bluetooth or Wi-Fi instead) | Nothing; status reports the wireless link | USB loop checks for a port every 2 s and logs the wait once, at info |
+| Wi-Fi toggled on the setup page | Badge reconnects | Link listener moves between loopback and all interfaces, retrying up to 5 s while the old one releases the port |
 | Companion killed hard | Badge left in app until reset | Next `serve` relaunches; graceful stop restores the menu |
 | Agent exits mid-question | Request stays pending until TTL | TTL (5 s to 1 h); Ctrl-C on `ask` cancels |
 | Herdr missing | No mirrored statuses | API statuses still work |

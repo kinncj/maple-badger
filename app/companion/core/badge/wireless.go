@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/kinncj/maple-badger/app/companion/core/link"
@@ -79,9 +80,12 @@ func (w *Wireless) Run(ctx context.Context) error {
 	if w.Log == nil {
 		w.Log = slog.Default()
 	}
-	ln, err := net.Listen("tcp", w.Addr)
+	ln, err := w.listen(ctx)
 	if err != nil {
-		return fmt.Errorf("badge link listen %s: %w", w.Addr, err)
+		if ctx.Err() != nil {
+			return nil
+		}
+		return err
 	}
 	w.mu.Lock()
 	w.bound = ln.Addr().String()
@@ -122,6 +126,31 @@ func (w *Wireless) Run(ctx context.Context) error {
 		}()
 	}
 }
+
+// listen retries for a while: when settings move the listener between
+// loopback and all interfaces on the same port, the previous listener closes
+// asynchronously and may still hold the port for a moment.
+func (w *Wireless) listen(ctx context.Context) (net.Listener, error) {
+	var lc net.ListenConfig
+	deadline := time.Now().Add(listenRetry)
+	for {
+		ln, err := lc.Listen(ctx, "tcp", w.Addr)
+		if err == nil {
+			return ln, nil
+		}
+		if ctx.Err() != nil || !errors.Is(err, syscall.EADDRINUSE) || time.Now().After(deadline) {
+			return nil, fmt.Errorf("badge link listen %s: %w", w.Addr, err)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
+// listenRetry bounds how long Run waits for its port to come free.
+const listenRetry = 5 * time.Second
 
 func via(c net.Conn) string {
 	if a, ok := c.RemoteAddr().(*net.TCPAddr); ok && a.IP.IsLoopback() {

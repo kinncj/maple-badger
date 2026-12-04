@@ -63,8 +63,14 @@ func TestWirelessAnswerRoundTrip(t *testing.T) {
 		}
 		_ = json.Unmarshal([]byte(line), &sync)
 	}
-	if got, up := w.Link(); !up || got != "ble:0a1b2c3d" {
-		t.Fatalf("link = %q %v", got, up)
+	// A pending request can be synced before the session handles hello.
+	via, up := w.Link()
+	for i := 0; !up && i < 100; i++ {
+		time.Sleep(10 * time.Millisecond)
+		via, up = w.Link()
+	}
+	if !up || via != "ble:0a1b2c3d" {
+		t.Fatalf("link = %q %v", via, up)
 	}
 	fmt.Fprintf(lc, "%s{\"t\":\"ans\",\"id\":%q,\"v\":%d,\"s\":\"s1\",\"c\":1}\n", LinePrefix, req.ID, req.Version)
 	for {
@@ -97,5 +103,32 @@ func TestWirelessRejectsWrongKey(t *testing.T) {
 	}
 	if _, up := w.Link(); up {
 		t.Fatal("link up after failed handshake")
+	}
+}
+
+func TestWirelessWaitsForBusyPort(t *testing.T) {
+	busy, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := busy.Addr().String()
+	w := &Wireless{Addr: addr, Keys: func(string) ([]byte, bool) { return nil, false },
+		Store: requests.NewStore(nil), Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- w.Run(ctx) }()
+	time.Sleep(200 * time.Millisecond) // Run is retrying while the port is taken
+	busy.Close()
+	for i := 0; w.Bound() == "" && i < 200; i++ {
+		select {
+		case err := <-done:
+			t.Fatalf("Run gave up: %v", err)
+		default:
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if w.Bound() != addr {
+		t.Fatalf("bound %q, want %q", w.Bound(), addr)
 	}
 }

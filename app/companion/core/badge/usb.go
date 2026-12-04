@@ -77,8 +77,15 @@ func FindPort() (string, error) {
 	if m, _ := filepath.Glob(pattern); len(m) == 1 {
 		return m[0], nil
 	}
-	return "", errors.New("no badge found on USB")
+	return "", ErrNoPort
 }
+
+// ErrNoPort means no badge is plugged in over USB. That is normal when the
+// badge is on Bluetooth or Wi-Fi, so Run waits for one quietly.
+var ErrNoPort = errors.New("no badge found on USB")
+
+// usbIdlePoll is how often Run looks for a USB badge while none is plugged in.
+var usbIdlePoll = 2 * time.Second
 
 // USB keeps a badge connected over USB serial, launching the companion app via
 // the MicroPython raw REPL and reconnecting when the cable or app goes away.
@@ -214,6 +221,7 @@ func (u *USB) Run(ctx context.Context) {
 	// Only the first launch is immediate: any later one follows a reset, an
 	// unplug or a job that dropped the badge off USB, and may land mid-boot.
 	settle := false
+	waiting := false // logged "waiting for a USB badge" since the last port
 	for ctx.Err() == nil {
 		err := u.once(ctx, settle)
 		settle = true
@@ -221,6 +229,18 @@ func (u *USB) Run(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
+		if errors.Is(err, ErrNoPort) {
+			if !waiting {
+				u.Log.Info("no badge on USB; watching for one (Bluetooth and Wi-Fi badges still connect)")
+				waiting = true
+			}
+			select {
+			case <-ctx.Done():
+			case <-time.After(usbIdlePoll):
+			}
+			continue
+		}
+		waiting = false
 		if errors.Is(err, errDetached) {
 			u.Log.Info("badge left USB serial for a job; waiting for it to return")
 			select {
