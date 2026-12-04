@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="@CSP@">
+<title>Try it · MAPLE Badger</title>
+<meta name="description" content="The real MAPLE Badger badge app, running in your browser on the badge simulator, with a pretend companion feeding it agents, pull requests and questions.">
+<meta name="theme-color" content="#E4572E">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="@SITE_URL@try/">
+<script>(function(){var r=document.documentElement;r.classList.add('js');var t;try{t=localStorage.getItem('maple-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}r.setAttribute('data-theme',t);if(/[?&]embed\b/.test(location.search))r.classList.add('embed')})()</script>
+<link rel="stylesheet" href="try.css">
+</head>
+<body>
+<a class="skip" href="#badge">Skip to the badge</a>
+<header class="top">
+  <a class="brand" href="../index.html"><img src="../img/logo.svg" alt="MAPLE Badger home" width="118" height="30"></a>
+  <nav aria-label="Main"><a href="../docs/index.html">Docs</a><a href="https://github.com/kinncj/maple-badger" rel="noopener">GitHub</a></nav>
+</header>
+
+<main>
+  <div class="intro">
+    <p class="eyebrow">Live demo</p>
+    <h1>Your badge, in the browser</h1>
+    <p class="lede">This is the actual badge app, the same file <code>maple-badger badge install</code> puts on a badge, running on the badge simulator. A pretend companion plays a few agents and a pull request, and asks you a question or two.</p>
+  </div>
+
+  <div class="stage">
+    <div class="badge" id="badge" tabindex="0" role="application" aria-label="Badge. Arrow keys move, Enter selects." aria-describedby="status">
+      <div class="face" aria-hidden="true">
+        <span class="slot"></span><span class="slot"></span>
+        <img class="face-logo" src="../img/logo.svg" alt="" width="236" height="60">
+        <svg class="face-art" viewBox="8 16 48 36" width="240" height="180"><defs><pattern id="dots" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".55" fill="#FFD9BF"/></pattern></defs><g fill="url(#dots)"><rect x="10" y="18" width="8" height="32"/><rect x="46" y="18" width="8" height="32"/><rect x="18" y="18" width="6" height="12"/><rect x="24" y="26" width="6" height="12"/><rect x="34" y="26" width="6" height="12"/><rect x="40" y="18" width="6" height="12"/></g></svg>
+        <svg class="home" viewBox="0 0 24 24" width="22" height="22"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="case">
+        <div class="leds" aria-hidden="true"><span class="led"></span><span class="led"></span><span class="led"></span><span class="led"></span></div>
+        <div class="bezel"><canvas id="screen" width="320" height="240" aria-hidden="true"></canvas></div>
+        <div class="side" role="group" aria-label="Up and down">
+          <span class="mark" aria-hidden="true">^</span>
+          <button type="button" class="key" data-button="up" aria-label="Up"><i></i></button>
+          <button type="button" class="key" data-button="down" aria-label="Down"><i></i></button>
+          <span class="mark mark-down" aria-hidden="true">^</span>
+        </div>
+        <div class="row" role="group" aria-label="A, B and C">
+          <button type="button" class="key" data-button="left" aria-label="A: left"><i></i></button><span class="mark" aria-hidden="true">‹</span>
+          <button type="button" class="key" data-button="right" aria-label="B: right"><i></i></button><span class="mark" aria-hidden="true">›</span>
+          <button type="button" class="key" data-button="select" aria-label="C: select"><i></i></button><span class="mark" aria-hidden="true">↵</span>
+        </div>
+      </div>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite">Loading…</p>
+    <p class="actions"><button type="button" class="btn" id="restart">Restart the badge</button></p>
+  </div>
+
+  <div class="notes">
+    <section>
+      <h2>Things to try</h2>
+      <ul>
+        <li>When claude's question arrives, pick an answer with <kbd>↑</kbd> <kbd>↓</kbd> and send it with <kbd>Enter</kbd>.</li>
+        <li><kbd>←</kbd> <kbd>→</kbd> move between pages: each waiting question, the Now list, and Desk.</li>
+        <li>On Now, select an agent or the pull request to see its status, then snooze, dismiss or mute it.</li>
+        <li>Watch the case lights: a slow pulse while a question waits, a fast blink when it is about to expire.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>What is real, and what isn't</h2>
+      <p>The badge app and the wire protocol are real. The companion is not: on your desk, <code>maple-badger serve</code> sends what your coding agents, Herdr, Rex and GitHub report, and your answer goes back to the agent that asked. <a href="../docs/how-it-works.html">How it works</a></p>
+      <p>The simulator runs MicroPython compiled to WebAssembly with the badge's firmware API and fonts. Bluetooth, Wi-Fi sockets and the light and tilt sensors are not simulated, so the demo talks to the app directly instead of over a link.</p>
+      <p class="credit">Simulator: <a href="https://badger.github.io/simulator/" rel="noopener">badger.github.io</a> (MIT, Pimoroni Ltd and GitHub, Inc.), adapted from Pimoroni's <a href="https://github.com/pimoroni/badgeware-web-simulator" rel="noopener">badgeware-web-simulator</a>; MicroPython (MIT, Damien P. George). Licences: <a href="simulator/LICENSE">LICENSE</a>, <a href="simulator/THIRD_PARTY.md">third-party notices</a>.</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

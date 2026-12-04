@@ -19,6 +19,8 @@ badge or on the setup page.
 | Badge app "Maple Badger" | `app/badge/companion/__init__.py` | MicroPython, embedded via `app/badge/embed.go` |
 | Badge asset generator | `app/badge/tools/assets.py` | Python (Pillow) |
 | Agent skill + agent | `app/skills/badge-companion`, `app/agents` | Markdown |
+| Website: landing page, live demo, site build | `app/site` (`tools/build.py`, `try/`) | HTML/CSS/JS, Python (stdlib) |
+| User docs (published on the site) | `docs/public` (`_nav.json` lists every page) | Markdown |
 | Login service templates, udev rule | `infra/` | launchd / systemd / udev |
 | Tests | `tests/integration` (Go), `tests/badge-sim` (Python simulator) | |
 | Docs, ADRs | `docs/` | Markdown |
@@ -50,6 +52,10 @@ make dist-linux       # cross-build Linux into dist/<os>-<arch>/ (dist-darwin ne
 make package          # dist/ -> release archives + checksums.txt
 make vuln             # govulncheck
 make shellcheck       # lint infra/install.sh
+make site             # build the website into _site/ (fetches the pinned badge simulator)
+make site-check       # build it without the simulator; fails on broken links, anchors or images
+make site-serve       # build and serve on 127.0.0.1:8000
+make site-shots       # retake the docs' badge screenshots from the live demo (Node + playwright-core)
 make run              # maple-badger serve with badge + Herdr + Rex mirrors
 make run-headless     # API only, no badge
 ```
@@ -82,6 +88,19 @@ make run-headless     # API only, no badge
   `make badge-assets`; `make lint` fails if it is stale.
 - Every UI change gets a check and, where visual, a `shot()` in `tests/badge-sim/sim.py`. Run
   `make badge-preview` and look at the sheet before claiming it works.
+
+## Working on the website and user docs
+
+- User docs live in `docs/public/*.md`; every page must be listed in `docs/public/_nav.json`. Write them in plain
+  words, with an "In plain words" summary near the top. Internal docs (`docs/architecture.md`, ADRs) are not
+  published, and linking to them from `docs/public` fails the build.
+- Images are raw HTML `<figure>` with `alt`, `width` and `height`, stored in `app/site/img/docs/` as
+  `name-light.png` and `name-dark.png`.
+- The live demo (`app/site/try/`) runs the badge app unchanged. Its pretend companion is
+  `try/demo_companion.py`; keep it speaking the current wire protocol when that changes. The simulator is not
+  committed: `try/simulator.lock.json` pins it (ADR 0003).
+- When behaviour users see changes, update the matching `docs/public` page as well as `README.md`.
+- Run `make site-check` before calling a docs or site change done.
 
 ## Working on the companion
 

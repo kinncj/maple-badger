@@ -78,3 +78,12 @@ on its local link. `serve --tailnet` adds a second HTTP listener bound to this m
 address that serves only the agent API with the bearer token. A supervisor re-checks every 15 s,
 so it starts once Tailscale connects and follows address changes. Trust boundary: tailnet ACLs
 decide which machines can connect; the token decides which can act.
+
+## Website and live demo
+
+The website (`app/site`, built by `app/site/tools/build.py`, ADR 0003) is static and talks to nothing. Its live demo
+runs `app/badge/companion/__init__.py` on the badge simulator (MicroPython in WebAssembly). The page defines
+`BADGER_LINK` as `DemoLink` from `try/demo_companion.py`; the badge app calls it and uses the result as its link
+(`send`, `tick`, `poll`, `close`, `label`, `waiting`), the same interface as `UsbLink` and the wireless link. The
+pretend companion sends `sync` and `res` lines and handles `ans` and `act`, so the app runs its real code paths.
+

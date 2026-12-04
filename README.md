@@ -12,6 +12,7 @@ call `maple-badger` still show up: the companion mirrors agents running in Herdr
 | Badge app ("Maple Badger") | `app/badge/companion` | MicroPython, embedded in the binary |
 | Agent skill + agent | `app/skills`, `app/agents` | Markdown |
 | Tests | `tests/` | Go |
+| Website: landing page, user docs, live demo | `app/site`, `docs/public` | HTML, Markdown, Python build |
 | Docs / ADRs | `docs/` | Markdown |
 | Packaging, install script, service templates | `infra/`, `.github/workflows` | Shell, YAML |
 
@@ -83,6 +84,18 @@ bin/maple-badger uninstall             # asks first; --yes to skip, --keep-hooks
 
 Other harness settings are left as they were. It prints what it leaves in place: project skills, the badge app and the binary.
 
+## Website and docs
+
+The site at <https://kinncj.github.io/maple-badger/> has the user docs and a live demo: the real badge app
+running in the browser on the badge simulator, fed by a pretend companion (ADR 0003).
+
+- `make site` builds it into `_site/` (it fetches the pinned simulator into `.cache/simulator`); `make site-serve`
+  also serves it on `http://127.0.0.1:8000/`.
+- `make site-check` builds without the simulator and fails on any broken link, anchor or image. CI runs it.
+- User docs are `docs/public/*.md`, listed in `docs/public/_nav.json`. The badge screenshots in them come from the
+  demo: `make site-shots` (needs Node, `playwright-core` and Chromium).
+- `.github/workflows/pages.yml` publishes `main`. It needs Settings > Pages > Source: GitHub Actions.
+
 ## Make targets
 
 `make help` lists them. CI runs `make ci` (lint, unit, integration, build). `make dist-linux` cross-builds
@@ -132,6 +145,7 @@ That edits a system file, so badger does not do it for you.
 | Item actions on the badge (open on computer, snooze, dismiss, mute, unmute, show again; saved across restarts) | Working; dismiss and mute verified on hardware |
 | Answer questions and triage items (snooze, dismiss, mute) from the setup page Overview | Working; same checks as the badge |
 | CI, releases, install script (`infra/install.sh`) | Written; install script tested against a local release, workflows lint clean but not yet run on GitHub |
+| Website, user docs and live demo (`make site`, GitHub Pages) | Built and link-checked locally; Pages not yet enabled |
 | Signed / notarized macOS build | Not started |
 | Jira, Teams, Outlook | Dropped for now |
 

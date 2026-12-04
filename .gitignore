@@ -1,6 +1,7 @@
 # Build outputs (make build / dist / package)
 /bin/
 /dist/
+/_site/
 /badger
 /maple-badger
 

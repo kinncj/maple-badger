@@ -9,7 +9,9 @@ Badge -> host: lines prefixed "@B " ({"t":"hello"}, {"t":"ans"}, {"t":"ping"}).
 The host is authoritative: the badge only proposes answers.
 
 Links: when the companion launches this app over USB it defines BADGER_LINK =
-"usb" and talks over the REPL's stdin/stdout. Launched from the badge menu, the
+"usb" and talks over the REPL's stdin/stdout. A host can instead define
+BADGER_LINK as a callable returning a link object (send, tick, poll, close,
+label, waiting); the website's simulator demo does this. Launched from the badge menu, the
 app reads /state/badger.json (written by the companion during pairing) and
 connects over Wi-Fi and/or Bluetooth through an encrypted channel; see
 docs/protocol.md "Wireless link".
@@ -847,8 +849,12 @@ class WirelessLink:
 
 
 def open_link():
-    if globals().get("BADGER_LINK") == "usb":
+    kind = globals().get("BADGER_LINK")
+    if kind == "usb":
         return UsbLink()
+    if callable(kind):
+        # A host supplies its own link object, e.g. the website's demo companion.
+        return kind()
     return open_wireless()
 
 
@@ -1301,7 +1307,7 @@ def draw_headline(n, pen, label, sub):
 def draw_now():
     if not link:
         draw_centered([("Not paired", 17, FG), ("Connect the badge over USB", 13, MUTED),
-                       ("and open badger setup.", 13, MUTED)], 84)
+                       ("and run maple-badger ui to pair it.", 13, MUTED)], 84)
         draw_footer("")
         return
     if not linked() and not agents and not reqs:

@@ -73,6 +73,22 @@ badge-preview: ## Render every badge screen to .cache/badge-preview.png and chec
 	@test -x .cache/sim-venv/bin/python || (python3 -m venv .cache/sim-venv && .cache/sim-venv/bin/pip install -q pillow)
 	.cache/sim-venv/bin/python tests/badge-sim/sim.py $(BADGE_APP) .cache/badge-preview.png
 
+.PHONY: site
+site: ## Build the website (landing page, docs, live demo) into _site/; fetches the pinned badge simulator
+	python3 -I app/site/tools/build.py --out _site
+
+.PHONY: site-check
+site-check: ## Build the website without the simulator download, checking every page, link and image
+	python3 -I app/site/tools/build.py --out .cache/site-check --no-simulator
+
+.PHONY: site-serve
+site-serve: site ## Build the website and serve it on http://127.0.0.1:8000/
+	cd _site && python3 -m http.server 8000 --bind 127.0.0.1
+
+.PHONY: site-shots
+site-shots: site ## Retake the docs' badge screenshots from the live demo (needs Node, playwright-core and Chromium)
+	NODE_PATH="$${NODE_PATH:-$$(npm root -g)}" node app/site/tools/shots.cjs _site app/site/img/docs
+
 .PHONY: test-unit
 test-unit: ## Unit tests (store, API, Herdr and Rex mirrors)
 	go test -race -count=1 ./app/...

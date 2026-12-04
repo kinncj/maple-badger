@@ -346,6 +346,17 @@ shot("Face-down: dark screen, lights still pulse")
 check(not g.get("errors"), "no frame errors")
 
 
+# Never paired: no link at all. The hint has to fit between the margins.
+hint = "and run maple-badger ui to pair it."
+check(g["measure"](hint, 13) <= 296, "not-paired hint fits the screen")
+saved = g["link"], g["synced_at"]
+g["desk"].dnd = False
+g["link"], g["synced_at"], g["view"], g["detail"], g["mute_view"] = None, None, "now", False, False
+step()
+shot("Never paired: how to pair it")
+g["link"], g["synced_at"] = saved
+
+
 # --- contact sheet ----------------------------------------------------------
 def frame(img, leds):
     iw, ih = img.size

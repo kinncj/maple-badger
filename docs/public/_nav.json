@@ -1,0 +1,113 @@
+{
+ "sections": [
+  {
+   "id": "get-started",
+   "label": "Get started",
+   "icon": "start",
+   "blurb": "Install the companion, put the app on the badge and answer your first question.",
+   "groups": [
+    {
+     "items": [
+      {
+       "file": "index.md"
+      },
+      {
+       "file": "install.md"
+      },
+      {
+       "file": "getting-started.md"
+      },
+      {
+       "file": "wireless.md"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "use",
+   "label": "Use it",
+   "icon": "agents",
+   "blurb": "The badge's screens and buttons, the setup page, and connecting your agents.",
+   "groups": [
+    {
+     "items": [
+      {
+       "file": "badge.md"
+      },
+      {
+       "file": "setup-page.md"
+      },
+      {
+       "file": "agents.md"
+      }
+     ]
+    },
+    {
+     "label": "Try it",
+     "items": [
+      {
+       "url": "../../app/site/try/index.html",
+       "label": "Live demo"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "reference",
+   "label": "Reference",
+   "icon": "book",
+   "blurb": "Every command, setting and API route, and how the pieces fit.",
+   "groups": [
+    {
+     "items": [
+      {
+       "file": "commands.md"
+      },
+      {
+       "file": "settings.md"
+      },
+      {
+       "file": "api.md"
+      },
+      {
+       "file": "how-it-works.md"
+      }
+     ]
+    },
+    {
+     "label": "Project",
+     "items": [
+      {
+       "url": "https://github.com/kinncj/maple-badger",
+       "label": "Source on GitHub"
+      },
+      {
+       "url": "https://github.com/kinncj/maple-badger/releases",
+       "label": "Releases"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "help",
+   "label": "Help",
+   "icon": "help",
+   "blurb": "The usual problems and their fixes.",
+   "groups": [
+    {
+     "items": [
+      {
+       "file": "troubleshooting.md"
+      },
+      {
+       "file": "LICENSE"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
