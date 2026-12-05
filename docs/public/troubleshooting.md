@@ -49,7 +49,7 @@ Use **Install on badge** once. Without it, the companion runs the app only while
 - `maple-badger list` shows waiting questions. If yours is there, check the badge's connection.
 - A new question from the same session replaces the old one.
 - Questions that want a number, a date or more than five options stay in the terminal. Free-text questions come to
-  the badge with **Yes**, **No** and **Use your judgement**.
+  the badge with **Yes**, **No** and **Use your judgement**; type anything else on the setup page.
 - With `--lights questions` or `off`, the case lights won't flag other states.
 
 ## An agent doesn't appear

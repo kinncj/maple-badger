@@ -46,7 +46,7 @@ Usage:
   maple-badger serve   [--addr 127.0.0.1:7341] [--port auto|none|/dev/...] [--herdr=true] [--rex=true] [--herdr-interval 2s] [--ttl 5m] [--github] [--tailnet] [--open]
   maple-badger ui      [--print]          open the setup page in your browser
   maple-badger install-skills DIR         add the badge skill and agent to a project
-  maple-badger ask     -q QUESTION -c CHOICE -c CHOICE [--multi] [--ttl 5m] [--agent NAME] [--session ID] [--json] [--no-wait]
+  maple-badger ask     -q QUESTION -c CHOICE -c CHOICE [--multi] [--text] [--ttl 5m] [--agent NAME] [--session ID] [--json] [--no-wait]
   maple-badger status  --state working|blocked|idle|done [--text TEXT] [--agent NAME] [--session ID]
   maple-badger hook   --from HARNESS [--event NAME] [--gate] [--ttl 2m]   run from a harness hook (event JSON on stdin)
   maple-badger hooks print --for HARNESS [--gate]   print the hook config for claude|copilot|codex|kiro|maple|gemini|opencode|pi
@@ -367,6 +367,7 @@ func ask(args []string) (int, error) {
 	q := fs.String("q", "", "question")
 	fs.Var(&choices, "c", "choice (repeat 2-6 times)")
 	many := fs.Bool("multi", false, "allow picking several choices; prints them joined with \", \"")
+	typed := fs.Bool("text", false, "also accept a typed answer from the setup page; prints the text")
 	ttl := fs.Duration("ttl", 0, "how long the question stays answerable (default: the companion's setting, 5m)")
 	agent := fs.String("agent", defaultAgent(), "agent label shown on the badge")
 	session := fs.String("session", defaultSession(), "session identity")
@@ -380,7 +381,8 @@ func ask(args []string) (int, error) {
 	}
 	ctx, stop := signalCtx()
 	defer stop()
-	r, err := c.AskMulti(ctx, *session, *agent, os.Getenv("HERDR_PANE_ID"), *q, choices, *many, *ttl)
+	r, err := c.Create(ctx, requests.NewRequest{SessionID: *session, Agent: *agent, HerdrPane: os.Getenv("HERDR_PANE_ID"),
+		Question: *q, Choices: choices, Multi: *many, FreeText: *typed, TTL: *ttl})
 	if err != nil {
 		return 1, err
 	}

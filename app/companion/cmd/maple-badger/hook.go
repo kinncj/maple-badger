@@ -89,7 +89,7 @@ func hook(args []string) error {
 		if !ok {
 			return nil // the terminal shows Claude's own prompt
 		}
-		post("working", "Answered on the badge")
+		post("working", "Got your answer")
 		_, err = fmt.Println(string(hooks.AnswerDecision(ev, answers)))
 		return err
 	}
@@ -112,11 +112,11 @@ func hook(args []string) error {
 // approve asks the badge whether to allow a tool call. Anything short of a
 // badge answer (no badge, timeout, interrupt) defers to the harness prompt.
 func approve(c apiClient, ev hooks.Event, session, agent string, ttl time.Duration) hooks.Approval {
-	picks, ok := askBadge(c, session, agent, hooks.Question(ev), hooks.ApprovalChoices, false, ttl)
+	a, ok := askBadge(c, requests.NewRequest{SessionID: session, Agent: agent, Question: hooks.Question(ev), Choices: hooks.ApprovalChoices, TTL: ttl})
 	if !ok {
 		return hooks.Defer
 	}
-	return hooks.FromChoice(picks[0])
+	return hooks.FromChoice(a.ChoiceIndex)
 }
 
 // answerAtComputer hands a question back to the terminal.
@@ -198,8 +198,20 @@ func answerQuestions(c apiClient, ev hooks.Event, session, agent string, ttl tim
 			return nil, false
 		}
 		choices = append(choices, answerAtComputer)
-		picks, ok := askBadge(c, session, agent, hooks.Fit(text, requests.MaxQuestionLen), choices, q.Multi, ttl)
-		if !ok || slices.ContainsFunc(picks, func(i int) bool { return i < 0 || i >= len(q.Options) }) {
+		a, ok := askBadge(c, requests.NewRequest{SessionID: session, Agent: agent, Question: hooks.Fit(text, requests.MaxQuestionLen),
+			Choices: choices, Multi: q.Multi, FreeText: q.FreeText, TTL: ttl})
+		if !ok {
+			return nil, false
+		}
+		if a.Text != "" && q.FreeText {
+			answers[q.Key] = a.Text // typed on the setup page
+			continue
+		}
+		picks := a.ChoiceIndexes
+		if picks == nil {
+			picks = []int{a.ChoiceIndex}
+		}
+		if slices.ContainsFunc(picks, func(i int) bool { return i < 0 || i >= len(q.Options) }) {
 			return nil, false // includes "Answer at the computer"
 		}
 		answers[q.Key] = q.Answer(picks)
@@ -207,10 +219,12 @@ func answerQuestions(c apiClient, ev hooks.Event, session, agent string, ttl tim
 	return answers, true
 }
 
-// askBadge asks one question and returns the chosen indexes (one unless
-// multi). Anything short of a badge answer (no badge, timeout, interrupt)
-// returns ok=false.
-func askBadge(c apiClient, session, agent, question string, choices []string, multi bool, ttl time.Duration) ([]int, bool) {
+// askBadge asks one question (n.TTL long) and returns the answer, from the
+// badge or the setup page. Anything short of an answer (no badge, timeout,
+// interrupt) returns ok=false.
+func askBadge(c apiClient, n requests.NewRequest) (*requests.Answer, bool) {
+	session, ttl := n.SessionID, n.TTL
+	n.HerdrPane = os.Getenv("HERDR_PANE_ID")
 	sctx, stop := signalCtx()
 	defer stop()
 	ctx, quit := context.WithCancel(sctx)
@@ -228,7 +242,7 @@ func askBadge(c apiClient, session, agent, question string, choices []string, mu
 	if err != nil || !badgeConnected(h) {
 		return nil, false
 	}
-	r, err := c.AskMulti(ctx, session, agent, os.Getenv("HERDR_PANE_ID"), question, choices, multi, ttl)
+	r, err := c.Create(ctx, n)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "maple-badger hook:", err)
 		return nil, false
@@ -244,10 +258,7 @@ func askBadge(c apiClient, session, agent, question string, choices []string, mu
 		}
 		return nil, false
 	}
-	if done.Answer.ChoiceIndexes != nil {
-		return done.Answer.ChoiceIndexes, true
-	}
-	return []int{done.Answer.ChoiceIndex}, true
+	return done.Answer, true
 }
 
 // approveGrace lets the companion expire the prompt before the hook gives up.
@@ -255,7 +266,7 @@ var approveGrace = 5 * time.Second
 
 type apiClient interface {
 	Health(context.Context) (map[string]any, error)
-	AskMulti(ctx context.Context, sessionID, agent, pane, question string, choices []string, multi bool, ttl time.Duration) (requests.Request, error)
+	Create(ctx context.Context, n requests.NewRequest) (requests.Request, error)
 	WaitDone(ctx context.Context, id string) (requests.Request, error)
 	Cancel(ctx context.Context, id, sessionID string) (requests.Request, error)
 	List(ctx context.Context, all bool) ([]requests.Request, error)

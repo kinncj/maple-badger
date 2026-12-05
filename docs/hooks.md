@@ -93,7 +93,9 @@ badge ticks several and the answer is the list). Claude's `multiSelect`
 questions tick several too, answered as the labels joined with `, `.
 A plain free-text `string` field gets canned replies, since the badge can't
 type: **Yes** (`"yes"`), **No** (`"no"`) and **Use your judgement** (`"Use your
-best judgement and carry on."`). The terminal takes over when the badge is
+best judgement and carry on."`). The question is created with `free_text`, so
+the setup page also shows a text box; whatever you type there is sent as the
+field's value. The terminal takes over when the badge is
 offline, nobody answers in time, you choose "Answer at the computer", or any
 question is a number, formatted text (a `format` such as `date` or `email`), or
 has more than five options.

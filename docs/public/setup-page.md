@@ -36,8 +36,13 @@ be scripted.
 
 ## Answering and triaging from the Overview
 
-Waiting questions have their choices as buttons. An answer from the page goes through the same checks as one from the
-badge, so a question that changed or expired is refused, never misapplied.
+Waiting questions have their choices as buttons. On a multi-select question, press the choices you want, then
+**Send**. A question that wants typed text also has a text box: type your answer and press **Send text** (or
+Ctrl+Enter), and the agent gets your words instead of a canned reply. A half-typed answer survives the page
+refreshing.
+
+An answer from the page goes through the same checks as one from the badge, so a question that changed or expired is
+refused, never misapplied.
 
 Agents and pull requests have the badge's actions: snooze for an hour, dismiss until it changes, mute. **Hidden from
 the badge** lists your mutes, with **Unmute**, and a **Show again** for everything snoozed or dismissed.

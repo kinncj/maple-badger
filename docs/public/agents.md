@@ -80,8 +80,9 @@ When the question lets you pick several (Claude's multi-select, Copilot's list f
 page works the same way: press the choices, then **Send**.
 
 A question that wants typed text (Copilot's free-text fields) gets three replies the badge can send: **Yes**, **No**
-and **Use your judgement**, which tells the agent to decide and carry on. Pick **Answer at the computer** to type
-your own. Questions that want a number, a date or another formatted value, or that have more than five options,
+and **Use your judgement**, which tells the agent to decide and carry on. To say something else, type it in the box
+under the question on the setup page's Overview (from your phone too, if you use Tailscale), or pick **Answer at the
+computer** to type it in the terminal. Questions that want a number, a date or another formatted value, or that have more than five options,
 stay in the terminal.
 
 ### Approvals (`--gate`)

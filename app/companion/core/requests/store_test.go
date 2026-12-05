@@ -2,6 +2,7 @@ package requests
 
 import (
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -148,5 +149,30 @@ func TestAnswerManyNeedsMulti(t *testing.T) {
 	r, err := s.AnswerMany(multi.ID, 1, "b", []int{2, 0}, "t")
 	if err != nil || r.Answer.Choice != "C, A" || r.Answer.ChoiceIndex != 2 || len(r.Answer.ChoiceIndexes) != 2 {
 		t.Fatalf("answer = %+v, %v", r.Answer, err)
+	}
+}
+
+func TestAnswerTextNeedsFreeText(t *testing.T) {
+	s := NewStore(nil)
+	plain, _ := s.Create(NewRequest{SessionID: "a", Question: "Q?", Choices: []string{"Yes", "No"}})
+	if _, err := s.AnswerText(plain.ID, 1, "a", "hello", "page"); err != ErrInvalidChoice {
+		t.Fatalf("typed answer to a choice-only question: %v", err)
+	}
+	free, _ := s.Create(NewRequest{SessionID: "b", Question: "Notes?", Choices: []string{"Yes", "No"}, FreeText: true})
+	if _, err := s.AnswerText(free.ID, 1, "b", "   ", "page"); err != ErrInvalid {
+		t.Fatalf("blank text: %v", err)
+	}
+	if _, err := s.AnswerText(free.ID, 1, "b", strings.Repeat("x", MaxTextLen+1), "page"); err != ErrInvalid {
+		t.Fatalf("long text: %v", err)
+	}
+	if _, err := s.AnswerText(free.ID, 1, "other", "hi", "page"); err != ErrSessionMismatch {
+		t.Fatalf("wrong session: %v", err)
+	}
+	r, err := s.AnswerText(free.ID, 1, "b", "  Mention the cache change.\nThanks ", "page")
+	if err != nil || r.Answer.Text != "Mention the cache change.\nThanks" || r.Answer.ChoiceIndex != -1 || r.State != Answered {
+		t.Fatalf("answer = %+v, %v", r.Answer, err)
+	}
+	if _, err := s.AnswerText(free.ID, 1, "b", "again", "page"); err != ErrAlreadyAnswered {
+		t.Fatalf("second answer: %v", err)
 	}
 }

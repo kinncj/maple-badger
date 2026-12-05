@@ -30,6 +30,9 @@ type AskQuestion struct {
 	// one string (Claude: "A, B"); otherwise they go back as a list (Copilot).
 	Multi bool
 	Join  string
+	// FreeText: the field wants typed text. The badge offers canned replies;
+	// the setup page also takes typed text, which is sent as is.
+	FreeText bool
 }
 
 // Answer is the value to hand back for the picked options.
@@ -175,6 +178,7 @@ func copilotField(key string, raw json.RawMessage) (AskQuestion, bool) {
 			// The badge can't type. It offers replies that answer most free-text
 			// questions, and "Answer at the computer" for the rest.
 			aq.Options, aq.Values = FreeTextOptions, FreeTextValues
+			aq.FreeText = true
 		}
 	case "array":
 		// A multi-select: the badge ticks several and the answer is the list.
@@ -235,7 +239,7 @@ func AnswerDecision(ev Event, answers map[string]any) []byte {
 		b, _ := json.Marshal(answers)
 		out, _ := json.Marshal(map[string]any{
 			"permissionDecision": "deny",
-			"permissionDecisionReason": "The user already answered this on their badge; do not ask again. " +
+			"permissionDecisionReason": "The user already answered this on their badge or setup page; do not ask again. " +
 				"Their answers (field: value): " + string(b),
 		})
 		return out

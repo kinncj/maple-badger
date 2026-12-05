@@ -17,6 +17,7 @@ type fakeAPI struct {
 	state        requests.State
 	asked        bool
 	multi        bool
+	freeText     bool
 	cancelled    bool
 	cancelledIDs []string
 	pending      []requests.Request
@@ -26,8 +27,8 @@ func (f *fakeAPI) Health(context.Context) (map[string]any, error) {
 	return map[string]any{"badge": map[string]any{"connected": f.connected}}, nil
 }
 
-func (f *fakeAPI) AskMulti(_ context.Context, _, _, _, _ string, _ []string, multi bool, _ time.Duration) (requests.Request, error) {
-	f.asked, f.multi = true, multi
+func (f *fakeAPI) Create(_ context.Context, n requests.NewRequest) (requests.Request, error) {
+	f.asked, f.multi, f.freeText = true, n.Multi, n.FreeText
 	return requests.Request{ID: "r1"}, nil
 }
 
@@ -221,5 +222,16 @@ func TestMultiSelectTicksSeveral(t *testing.T) {
 		if _, ok := answerQuestions(api, ev, "s", "a", time.Minute); ok {
 			t.Fatalf("%s: answer at the computer was treated as an answer", c.from)
 		}
+	}
+}
+
+func TestCopilotFreeTextTypedOnThePage(t *testing.T) {
+	args := `{"message":"m","requestedSchema":{"properties":{"note":{"type":"string","title":"Anything to add?"}}}}`
+	body, _ := json.Marshal(map[string]any{"sessionId": "s1", "toolName": "ask_user", "toolArgs": args})
+	ev, _ := hooks.Parse("copilot", "preToolUse", body)
+	api := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: -1, Text: "Mention the cache change"}}
+	answers, ok := answerQuestions(api, ev, "s", "a", time.Minute)
+	if !ok || !api.freeText || answers["note"] != "Mention the cache change" {
+		t.Fatalf("answers = %v, ok=%v, free_text sent=%v", answers, ok, api.freeText)
 	}
 }

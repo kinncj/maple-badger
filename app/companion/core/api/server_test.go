@@ -162,3 +162,20 @@ func TestRemoteHandlerServesAgentAPIOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestTypedAnswer(t *testing.T) {
+	c, _ := setup(t)
+	ctx := context.Background()
+	plain, _ := c.Ask(ctx, "s", "a", "", "Q?", []string{"Yes", "No"}, time.Minute)
+	if _, err := c.AnswerText(ctx, plain.ID, "s", 1, "hi", "page"); status(err) != http.StatusUnprocessableEntity {
+		t.Fatalf("typed answer to a choice question: %v", err)
+	}
+	free, err := c.Create(ctx, requests.NewRequest{SessionID: "f", Agent: "a", Question: "Notes?", Choices: []string{"Yes", "No"}, FreeText: true, TTL: time.Minute})
+	if err != nil || !free.FreeText {
+		t.Fatalf("create: %+v %v", free, err)
+	}
+	r, err := c.AnswerText(ctx, free.ID, "f", 1, "Ship it on Friday", "page")
+	if err != nil || r.Answer.Text != "Ship it on Friday" || r.Answer.By != "page" {
+		t.Fatalf("answer: %+v %v", r.Answer, err)
+	}
+}

@@ -132,7 +132,7 @@ func TestMultiSelectAnsweredOnBadge(t *testing.T) {
 	go func() { <-ctx.Done(); hostR.Close(); badgeR.Close() }()
 	fb.send(t, map[string]any{"t": "hello", "v": 1})
 
-	r, err := agent.AskMulti(ctx, "s1", "claude", "", "Which checks?", []string{"Lint", "Tests", "Build"}, true, time.Minute)
+	r, err := agent.Create(ctx, requests.NewRequest{SessionID: "s1", Agent: "claude", Question: "Which checks?", Choices: []string{"Lint", "Tests", "Build"}, Multi: true, TTL: time.Minute})
 	if err != nil {
 		t.Fatal(err)
 	}

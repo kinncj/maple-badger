@@ -28,6 +28,7 @@ const (
 	MaxChoices     = 6
 	MaxQuestionLen = 280
 	MaxChoiceLen   = 40
+	MaxTextLen     = 2000 // a typed answer
 	MinTTL         = 5 * time.Second
 	MaxTTL         = time.Hour
 	DefaultTTL     = 5 * time.Minute
@@ -47,11 +48,14 @@ var (
 // Answer is the pick. On a multi-select request ChoiceIndexes lists every
 // pick in order, ChoiceIndex is the first and Choice joins the labels with ", ".
 type Answer struct {
-	ChoiceIndex   int       `json:"choice_index"`
-	ChoiceIndexes []int     `json:"choice_indexes,omitempty"`
-	Choice        string    `json:"choice"`
-	By            string    `json:"by"`
-	At            time.Time `json:"at"`
+	ChoiceIndex   int   `json:"choice_index"`
+	ChoiceIndexes []int `json:"choice_indexes,omitempty"`
+	// Text is a typed answer to a free-text question. ChoiceIndex is then -1
+	// and Choice repeats the text.
+	Text   string    `json:"text,omitempty"`
+	Choice string    `json:"choice"`
+	By     string    `json:"by"`
+	At     time.Time `json:"at"`
 }
 
 type Request struct {
@@ -63,7 +67,10 @@ type Request struct {
 	Question  string   `json:"question"`
 	Choices   []string `json:"choices"`
 	// Multi lets the answer pick several choices.
-	Multi     bool      `json:"multi,omitempty"`
+	Multi bool `json:"multi,omitempty"`
+	// FreeText lets the answer be typed text instead of a choice (the setup
+	// page offers a text box; the badge only has the choices).
+	FreeText  bool      `json:"free_text,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	ExpiresAt time.Time `json:"expires_at"`
 	State     State     `json:"state"`
@@ -77,6 +84,7 @@ type NewRequest struct {
 	Question  string        `json:"question"`
 	Choices   []string      `json:"choices"`
 	Multi     bool          `json:"multi,omitempty"`
+	FreeText  bool          `json:"free_text,omitempty"`
 	TTL       time.Duration `json:"-"`
 }
 
@@ -215,7 +223,7 @@ func (s *Store) Create(n NewRequest) (Request, error) {
 	}
 	r := &Request{
 		ID: newID(), Version: 1, SessionID: n.SessionID, Agent: agent, HerdrPane: n.HerdrPane,
-		Question: n.Question, Choices: choices, Multi: n.Multi, CreatedAt: now, ExpiresAt: now.Add(ttl), State: Pending,
+		Question: n.Question, Choices: choices, Multi: n.Multi, FreeText: n.FreeText, CreatedAt: now, ExpiresAt: now.Add(ttl), State: Pending,
 	}
 	s.reqs[r.ID] = r
 	s.order = append(s.order, r.ID)
@@ -271,7 +279,24 @@ func (s *Store) Answer(id string, version int, sessionID string, choice int, by 
 
 // AnswerMany answers with one or more choices: exactly one unless the request
 // is multi-select, each in range and none twice.
+// AnswerText answers a free-text question with typed text.
+func (s *Store) AnswerText(id string, version int, sessionID, text, by string) (Request, error) {
+	text = strings.TrimSpace(text)
+	if text == "" || len(text) > MaxTextLen {
+		r, err := s.Get(id)
+		if err != nil {
+			return r, err
+		}
+		return r, ErrInvalid
+	}
+	return s.answer(id, version, sessionID, nil, text, by)
+}
+
 func (s *Store) AnswerMany(id string, version int, sessionID string, picks []int, by string) (Request, error) {
+	return s.answer(id, version, sessionID, picks, "", by)
+}
+
+func (s *Store) answer(id string, version int, sessionID string, picks []int, text, by string) (Request, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
@@ -291,6 +316,12 @@ func (s *Store) AnswerMany(id string, version int, sessionID string, picks []int
 		return *r, ErrAlreadyAnswered
 	case r.State != Pending || r.Version != version:
 		return *r, ErrChanged
+	case text != "" && !r.FreeText:
+		return *r, ErrInvalidChoice
+	case text != "":
+		r.Answer = &Answer{ChoiceIndex: -1, Choice: text, Text: text, By: by, At: now}
+		s.finishLocked(r, Answered)
+		return *r, nil
 	case len(picks) == 0 || (len(picks) > 1 && !r.Multi):
 		return *r, ErrInvalidChoice
 	}

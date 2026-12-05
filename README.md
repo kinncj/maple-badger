@@ -150,6 +150,7 @@ That edits a system file, so badger does not do it for you.
 | GitHub mirror (review requests, your PRs' checks; `--github`, off by default) | Working |
 | Item actions on the badge (open on computer, snooze, dismiss, mute, unmute, show again; saved across restarts) | Working; dismiss and mute verified on hardware |
 | Answer questions and triage items (snooze, dismiss, mute) from the setup page Overview | Working; same checks as the badge |
+| Multi-select questions (tick boxes on the badge and page) and free-text questions (canned replies on the badge, a text box on the page) | Working; verified on a real badge over USB with Claude-style and Copilot-style questions |
 | CI, releases, install script (`infra/install.sh`) | Written; install script tested against a local release, workflows lint clean but not yet run on GitHub |
 | Website, user docs and live demo (`make site`, GitHub Pages) | Built and link-checked locally; Pages not yet enabled |
 | Signed / notarized macOS build | Not started |

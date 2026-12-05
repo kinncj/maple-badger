@@ -14,11 +14,11 @@ and skips the loopback Host check. Settings, pairing, muting and the setup page 
 |---|---|---|
 | GET | `/healthz` | Liveness, no auth |
 | GET | `/v1/health` | `{ok, pending, badge:{transport, connected, device?}}`; `device` is the latest desk reading: `{battery, charging, dnd, light, backlight, mem_free_kb, at}` |
-| POST | `/v1/requests` | Create question `{session_id, agent, herdr_pane?, question, choices[2-6], multi?, ttl_seconds}`; `multi: true` lets the answer pick several |
+| POST | `/v1/requests` | Create question `{session_id, agent, herdr_pane?, question, choices[2-6], multi?, ttl_seconds}`; `multi: true` lets the answer pick several; `free_text: true` also accepts a typed answer (`text`) |
 | GET | `/v1/requests` | Pending questions |
 | GET / PATCH | `/v1/requests/{id}` | Read / update (bumps version) |
 | GET | `/v1/requests/{id}/wait?timeout=0-120` | Long-poll until finished |
-| POST | `/v1/requests/{id}/answer` | `{session_id, version, choice_index, by}`, or `choice_indexes: [..]` (one or more, no repeats; several only when `multi`). The answer then carries `choice_indexes` and `choice` joins the labels with `, ` |
+| POST | `/v1/requests/{id}/answer` | `{session_id, version, choice_index, by}`, or `choice_indexes: [..]` (one or more, no repeats; several only when `multi`). The answer then carries `choice_indexes` and `choice` joins the labels with `, `. Or `text` (1-2000 bytes) on a `free_text` request: the answer has `text`, `choice` repeats it and `choice_index` is -1. The badge never sends text; the setup page does |
 | POST | `/v1/requests/{id}/cancel` | Cancel |
 | POST / GET | `/v1/status` | Post / list agent statuses (hidden ones left out) |
 | GET | `/v1/muted` | `{muted:[{scope, label}], hidden, parked}`: muted scopes, statuses hidden now, and how many of those are snoozed or dismissed |

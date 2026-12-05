@@ -168,6 +168,7 @@ function renderLive(statuses, reqs) {
   const inside = ["ov-agent-list", "ov-q-list"].some((id) => $(id).contains(document.activeElement));
   if (inside && sig === renderLive.sig) return;
   renderLive.sig = sig;
+  const typing = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.draft : null;
   const list = statuses
     .filter((x) => x.state !== "done" || Date.now() - new Date(x.updated_at).getTime() < 120000)
     .sort((a, b) => (STATE_ORDER[a.state] ?? 9) - (STATE_ORDER[b.state] ?? 9) || new Date(b.updated_at) - new Date(a.updated_at));
@@ -236,12 +237,20 @@ function renderLive(statuses, reqs) {
       });
     }
     main.append(ch);
+    if (r.free_text) main.append(textReply(r, ch));
     const meta = el("div", "b-meta");
     meta.append(el("span", "b-who", r.agent || "agent"), el("span", "b-when", until(r.expires_at)));
     li.append(p, main, meta);
     return li;
   }));
   $("ov-q-empty").hidden = reqs.length > 0;
+  if (typing) {
+    const box = ql.querySelector('[data-draft="' + CSS.escape(typing) + '"]');
+    if (box) {
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    }
+  }
 
   const blocked = list.filter((x) => x.state === "blocked").length;
   const working = list.filter((x) => x.state === "working").length;
@@ -285,8 +294,55 @@ function itemActions(x) {
   return row;
 }
 
-// Multi-select picks made on the page, by request id/version, so a refresh keeps them.
+// Multi-select picks and half-typed replies made on the page, by request id/version, so a refresh keeps them.
 const pageTicks = {};
+const pageDrafts = {};
+
+// textReply is the "type your own answer" box under a free-text question.
+function textReply(r, choices) {
+  const key = r.id + "/" + r.version;
+  const f = el("form", "b-reply");
+  const id = "txt-" + r.id;
+  const lab = el("label", "vh", "Type your own answer to: " + r.question);
+  lab.htmlFor = id;
+  const box = el("textarea", "", "");
+  box.id = id;
+  box.rows = 2;
+  box.maxLength = 2000;
+  box.placeholder = "Or type your own answer";
+  box.dataset.draft = key;
+  box.value = pageDrafts[key] || "";
+  box.addEventListener("input", () => {
+    pageDrafts[key] = box.value;
+    box.removeAttribute("aria-invalid");
+  });
+  box.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) f.requestSubmit();
+  });
+  const send = el("button", "btn primary", "Send text");
+  send.type = "submit";
+  f.append(lab, box, send);
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = box.value.trim();
+    if (!text) {
+      box.setAttribute("aria-invalid", "true");
+      return toast("Type an answer first, or pick one of the buttons.");
+    }
+    for (const b of [...choices.querySelectorAll("button"), send]) b.disabled = true;
+    box.disabled = true;
+    try {
+      await api("POST", "/v1/requests/" + encodeURIComponent(r.id) + "/answer",
+        { session_id: r.session_id, version: r.version, text, by: "page" });
+      delete pageDrafts[key];
+      toast("Sent your answer. " + (r.agent || "The agent") + " has it.");
+    } catch (err) {
+      if (err.message !== "signed out") toast("Not sent: " + err.message);
+    }
+    await loadLive().catch(() => {});
+  });
+  return f;
+}
 
 // answerFromPage sends one choice index, or a list of them for a multi-select request.
 async function answerFromPage(r, i, group) {
