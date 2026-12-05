@@ -454,6 +454,42 @@ function renderTailnet() {
   $("tailnet-code").textContent = t.url ? "export BADGER_URL=" + t.url + "\nexport BADGER_TOKEN=<paste the token>" : "";
 }
 
+// Start at login. The switch changes only the next login; the server never stops this companion.
+let loginWasThis = false;
+
+function applyLogin(s) {
+  const box = $("login"), note = $("login-state");
+  box.checked = !!s.enabled;
+  box.disabled = !s.supported;
+  $("cli-login").textContent = s.enabled ? "maple-badger service install" : "maple-badger service uninstall";
+  note.hidden = false;
+  note.className = "note";
+  if (!s.supported) note.textContent = "Starting at login works on macOS and Linux only.";
+  else if (s.enabled && s.this_process) note.textContent = "On. This companion is the login service.";
+  else if (s.enabled && s.running) note.textContent = "On. The login service is running.";
+  else if (s.enabled) note.textContent = "On. The companion starts at your next login. This one keeps running until you stop it.";
+  else if (loginWasThis) note.textContent = "Off. This companion keeps running until you log out or stop it, then no longer starts by itself.";
+  else note.textContent = "Off. The companion runs only when you start it.";
+  if (s.this_process) loginWasThis = true;
+  if (s.enabled && s.path) note.textContent += " File: " + s.path;
+}
+
+async function loadLogin() {
+  applyLogin(await api("GET", "/v1/service"));
+}
+
+async function toggleLogin() {
+  const box = $("login");
+  box.disabled = true;
+  try {
+    applyLogin(await api("PUT", "/v1/service", { enabled: box.checked }));
+  } catch (e) {
+    box.checked = !box.checked;
+    box.disabled = false;
+    if (!signedOut) toast(e.message);
+  }
+}
+
 async function reloadSettings() {
   applyView(await api("GET", "/v1/settings"));
 }
@@ -886,6 +922,8 @@ function wire() {
 
   for (const id of ["h-for", "h-gate"]) $(id).addEventListener("change", () => loadHooks().catch(() => {}));
   $("tailnet").addEventListener("change", toggleTailnet);
+  $("login").addEventListener("change", toggleLogin);
+  $("f-login").addEventListener("submit", (e) => e.preventDefault());
   $("f-tailnet").addEventListener("submit", (e) => e.preventDefault());
   $("tailnet-copy").addEventListener("click", async () => {
     try {
@@ -1170,7 +1208,7 @@ async function start() {
   renderTailnet();
   renderAskCLI();
   renderStatusCLI();
-  await Promise.all([loadPorts().catch(() => {}), loadProjects().catch(() => {}), loadBadge().catch(() => {}), loadHooks().catch(() => {}), loadLive().catch(() => {}), loadMuted().catch(() => {})]);
+  await Promise.all([loadPorts().catch(() => {}), loadProjects().catch(() => {}), loadBadge().catch(() => {}), loadHooks().catch(() => {}), loadLive().catch(() => {}), loadMuted().catch(() => {}), loadLogin().catch(() => {})]);
   // Cards above a linked section grow once their data arrives; land on the section again.
   const t = location.hash.split("/")[1];
   if (t && $(t)) $(t).scrollIntoView({ block: "start" });

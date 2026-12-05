@@ -23,7 +23,7 @@ when the browser is on another screen. `serve` prints one too when it starts.
 | Page | What it is for |
 | --- | --- |
 | Overview | What the badge shows right now: agents and pull requests, waiting questions (answer them here), items hidden by snooze, dismiss or mute, and a summary of what is set up |
-| Badge | The badge's USB port (auto-detect finds it by its USB ID), and **Install on badge** |
+| Badge | The badge's USB port (auto-detect finds it by its USB ID), **Install on badge**, and **Start at login** |
 | Wireless | Pair the badge for Bluetooth and Wi-Fi, see paired badges, forget one. See [Bluetooth and Wi-Fi](wireless.md) |
 | Agents | How the badge follows your agents: Herdr, Rex and GitHub, how often to look, how long questions stay open, the case lights, and agents on other machines |
 | Connect a harness | Add hooks to Claude Code, Copilot CLI and the others, with or without approvals on the badge |

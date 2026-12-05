@@ -55,6 +55,15 @@ An answer is checked in this order, and refused with:
 | DELETE | `/v1/muted/{scope}` | Unmute, e.g. `agent:claude` or `repo:web` |
 | POST | `/v1/unpark` | Bring back everything snoozed or dismissed |
 
+## Start at login
+
+Local only: not served over Tailscale.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/v1/service` | `{supported, enabled, running, this_process, path, log}` |
+| PUT | `/v1/service` | `{enabled}`: install or remove the login service for the next login. Never stops or starts the companion answering |
+
 ## Health
 
 | Method | Path | Purpose |

@@ -7,11 +7,26 @@ that's a launchd agent; on Linux, a systemd user service. Both run as you, not a
 
 ## In plain words
 
-- **One command:** `maple-badger service install`. It starts the companion now and at every login.
+- **One switch or one command.** On the setup page, **Badge > Start at login**; in a terminal,
+  `maple-badger service install`.
 - **Run it from your usual terminal.** The service keeps that terminal's `PATH`, so it finds `herdr` and `gh` the
   same way.
 - **Stop any `maple-badger serve` you started by hand first**; two companions can't share the port.
 - **After an update, run `maple-badger service restart`** so it runs the new version.
+
+## On the setup page
+
+Open the setup page (`maple-badger ui`), go to **Badge**, and turn on **Start the companion when I log in**.
+
+The switch only changes what happens at your next login. It never stops or starts the companion that's serving the
+page, so:
+
+- **Turning it on** while you run `maple-badger serve` from a terminal leaves that one running; the service takes
+  over at your next login.
+- **Turning it off** while the login service is what's running leaves it running until you log out or stop it; it
+  just won't start again.
+
+The note under the switch says which case you're in, and shows the service file.
 
 ## The command
 

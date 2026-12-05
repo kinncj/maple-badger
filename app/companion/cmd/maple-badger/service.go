@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kinncj/maple-badger/app/companion/core/api"
 	"github.com/kinncj/maple-badger/app/companion/core/config"
 	"github.com/kinncj/maple-badger/app/companion/core/service"
 )
@@ -109,12 +110,71 @@ func printServiceStatus(out io.Writer, m *service.Manager, st service.State) {
 	}
 }
 
-func serviceInstall(m *service.Manager, dry bool, out io.Writer) error {
+// serviceBin is the binary the service will run: this one, with symlinks resolved.
+func serviceBin() (string, error) {
 	bin, err := os.Executable()
 	if err != nil {
-		return err
+		return "", err
 	}
-	if bin, err = filepath.EvalSymlinks(bin); err != nil {
+	return filepath.EvalSymlinks(bin)
+}
+
+// checkServiceBin refuses a `go run` build, which lives in a temporary folder gone after the command.
+func checkServiceBin(bin string) error {
+	if strings.HasPrefix(bin, os.TempDir()) || strings.Contains(bin, string(filepath.Separator)+"go-build") {
+		return fmt.Errorf("%s is a temporary build; install maple-badger (make install, or the install script) and run it from there", bin)
+	}
+	return nil
+}
+
+// loginService is the setup page's start-at-login switch (api.LoginService).
+type loginService struct{ m *service.Manager }
+
+// newLoginService returns nil where there is no service manager, which hides the switch.
+func newLoginService() api.LoginService {
+	m, err := service.New(runtime.GOOS)
+	if err != nil {
+		return nil
+	}
+	if _, err := m.Path(); err != nil {
+		return nil
+	}
+	return &loginService{m: m}
+}
+
+func (l *loginService) State() (api.ServiceState, error) {
+	st, err := l.m.Status()
+	if err != nil {
+		return api.ServiceState{}, err
+	}
+	return api.ServiceState{
+		Supported: true, Enabled: st.Installed, Running: st.Running,
+		ThisProcess: st.Running && st.PID == os.Getpid(),
+		Path:        st.Path, Log: st.Log,
+	}, nil
+}
+
+func (l *loginService) SetEnabled(on bool) (api.ServiceState, error) {
+	if on {
+		bin, err := serviceBin()
+		if err != nil {
+			return api.ServiceState{}, err
+		}
+		if err := checkServiceBin(bin); err != nil {
+			return api.ServiceState{}, err
+		}
+		if err := l.m.Enable(service.DefaultSpec(bin, os.Getenv)); err != nil {
+			return api.ServiceState{}, err
+		}
+	} else if err := l.m.Disable(os.Getpid()); err != nil {
+		return api.ServiceState{}, err
+	}
+	return l.State()
+}
+
+func serviceInstall(m *service.Manager, dry bool, out io.Writer) error {
+	bin, err := serviceBin()
+	if err != nil {
 		return err
 	}
 	spec := service.DefaultSpec(bin, os.Getenv)
@@ -135,9 +195,8 @@ func serviceInstall(m *service.Manager, dry bool, out io.Writer) error {
 		fmt.Fprintf(out, "Would write %s:\n\n%s", path, body)
 		return nil
 	}
-	// `go run` builds into a temporary folder that is gone after the command.
-	if strings.HasPrefix(bin, os.TempDir()) || strings.Contains(bin, string(filepath.Separator)+"go-build") {
-		return fmt.Errorf("%s is a temporary build; install maple-badger (make install, or the install script) and run this from there", bin)
+	if err := checkServiceBin(bin); err != nil {
+		return err
 	}
 	st, err := m.Status()
 	if err != nil {

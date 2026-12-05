@@ -264,6 +264,7 @@ func serve(args []string) error {
 		Installed:   install.Installed,
 		Bin:         selfPath(),
 		Assets:      assets,
+		Service:     newLoginService(),
 	}}
 	_, portStr, _ := net.SplitHostPort(ln.Addr().String())
 	apiPort, _ := strconv.Atoi(portStr)

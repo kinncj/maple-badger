@@ -185,7 +185,79 @@ func (m *Manager) Install(s Spec) error {
 	if err != nil {
 		return err
 	}
+	if m.GOOS == "darwin" {
+		// Unload an earlier copy first; bootstrap fails if the label is loaded.
+		_, _ = m.Run("launchctl", "bootout", m.target()+"/"+Label)
+	}
+	if err := m.write(s, path); err != nil {
+		return err
+	}
+	if m.GOOS == "darwin" {
+		return m.must("launchctl", "bootstrap", m.target(), path)
+	}
+	if err := m.must("systemctl", "--user", "daemon-reload"); err != nil {
+		return err
+	}
+	if err := m.must("systemctl", "--user", "enable", Unit); err != nil {
+		return err
+	}
+	// restart, not start: a reinstall must pick up the new definition and binary.
+	return m.must("systemctl", "--user", "restart", Unit)
+}
+
+// Enable writes the definition and registers it for the next login without starting it, so a
+// companion running now (from a terminal, or this very process) is left alone. The setup page's
+// switch uses this; Install is the terminal's "start it now too".
+func (m *Manager) Enable(s Spec) error {
+	path, err := m.Path()
+	if err != nil {
+		return err
+	}
+	if err := m.write(s, path); err != nil {
+		return err
+	}
+	if m.GOOS == "darwin" {
+		return nil // launchd loads ~/Library/LaunchAgents at login
+	}
+	if err := m.must("systemctl", "--user", "daemon-reload"); err != nil {
+		return err
+	}
+	return m.must("systemctl", "--user", "enable", Unit)
+}
+
+// Disable stops the service starting at login and removes its definition. A service process
+// that is not self (a pid) is stopped too; self keeps running until it exits or you log out.
+func (m *Manager) Disable(self int) error {
+	path, err := m.Path()
+	if err != nil {
+		return err
+	}
+	st, err := m.Status()
+	if err != nil {
+		return err
+	}
+	other := st.Running && st.PID != self
+	if m.GOOS == "darwin" {
+		if other {
+			_, _ = m.Run("launchctl", "bootout", m.target()+"/"+Label)
+		}
+	} else if other {
+		_, _ = m.Run("systemctl", "--user", "disable", "--now", Unit)
+	} else {
+		_, _ = m.Run("systemctl", "--user", "disable", Unit)
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if m.GOOS == "linux" {
+		_, _ = m.Run("systemctl", "--user", "daemon-reload")
+	}
+	return nil
+}
+
+func (m *Manager) write(s Spec, path string) error {
 	var body string
+	var err error
 	if m.GOOS == "darwin" {
 		if err := os.MkdirAll(filepath.Dir(m.LogPath()), 0o755); err != nil {
 			return err
@@ -200,24 +272,7 @@ func (m *Manager) Install(s Spec) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	if m.GOOS == "darwin" {
-		// Unload an earlier copy first; bootstrap fails if the label is loaded.
-		_, _ = m.Run("launchctl", "bootout", m.target()+"/"+Label)
-	}
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		return err
-	}
-	if m.GOOS == "darwin" {
-		return m.must("launchctl", "bootstrap", m.target(), path)
-	}
-	if err := m.must("systemctl", "--user", "daemon-reload"); err != nil {
-		return err
-	}
-	if err := m.must("systemctl", "--user", "enable", Unit); err != nil {
-		return err
-	}
-	// restart, not start: a reinstall must pick up the new definition and binary.
-	return m.must("systemctl", "--user", "restart", Unit)
+	return os.WriteFile(path, []byte(body), 0o644)
 }
 
 // Restart restarts a running service, or starts a stopped one, so it runs the current binary.

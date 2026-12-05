@@ -24,6 +24,7 @@ and skips the loopback Host check. Settings, pairing, muting and the setup page 
 | GET | `/v1/muted` | `{muted:[{scope, label}], hidden, parked}`: muted scopes, statuses hidden now, and how many of those are snoozed or dismissed |
 | DELETE | `/v1/muted/{scope}` | Unmute a scope, e.g. `repo:web` or `agent:claude` |
 | POST | `/v1/unpark` | Clear every snooze and dismissal; mutes stay. `{restored}` |
+| GET / PUT | `/v1/service` | Start at login: `{supported, enabled, running, this_process, path, log}`; PUT `{enabled}` changes only the next login (writes or removes the launchd agent / systemd user unit) and never stops or starts this process. Loopback only |
 | POST | `/v1/triage` | `{key, action}` with action `snooze`, `dismiss` or `mute`: the badge's item actions from the setup page. `{status, scope}`; 404 when the item is no longer listed |
 
 Answer checks, in order: session mismatch `409`, expired `410`, already answered `409`,

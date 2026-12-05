@@ -129,11 +129,11 @@
       </section>
     </section>
 
-    <section class="page" id="p-badge" data-title="Badge" data-words="usb port serial cable device" hidden>
+    <section class="page" id="p-badge" data-title="Badge" data-words="usb port serial cable device login startup boot service background launchd systemd" hidden>
       <header class="page-h">
         <div>
           <h1 tabindex="-1">Badge</h1>
-          <p class="lede">Which USB port the badge is on. Auto-detect finds it by its USB ID, so most people never change this.</p>
+          <p class="lede">Which USB port the badge is on, and whether the companion starts when you log in.</p>
         </div>
       </header>
       <form class="card" id="f-badge" novalidate>
@@ -154,6 +154,20 @@
         <p class="note" id="override-port" hidden>This run was started with <code>--port</code>, which overrides the saved value until the next restart.</p>
         <div class="actions"><button class="btn primary" type="submit">Save badge settings</button><span class="saved" role="status" aria-live="polite"></span></div>
         <div class="cli"><span>Same thing from a terminal</span><code id="cli-port">maple-badger serve --port auto</code></div>
+      </form>
+
+      <form class="card" id="f-login" data-words="login startup boot service background launchd systemd start at login" novalidate>
+        <h2 class="card-h" id="login-h">Start at login</h2>
+        <div class="field check">
+          <input type="checkbox" id="login" name="login">
+          <div>
+            <span class="lab"><label for="login">Start the companion when I log in</label><button type="button" class="qm" aria-expanded="false" aria-controls="m-login" aria-label="More about starting at login">?</button></span>
+            <p class="help">Runs <code>maple-badger serve</code> in the background, so the badge always has something to talk to.</p>
+            <p class="more" id="m-login" hidden>Default: off. On macOS this is a launchd agent, on Linux a systemd user service; both run as you, with your saved settings, and restart if they crash. Changing this switch only affects your next login: it never stops the companion serving this page. The service keeps the <code>PATH</code> of the companion that turned it on. <span class="key">Command: <code>maple-badger service install</code></span></p>
+          </div>
+        </div>
+        <p class="note" id="login-state" role="status" hidden></p>
+        <div class="cli"><span>Same thing from a terminal</span><code id="cli-login">maple-badger service install</code></div>
       </form>
     </section>
 

@@ -129,3 +129,65 @@ func TestRestartUsesTheServiceManager(t *testing.T) {
 		t.Fatalf("windows: %v", err)
 	}
 }
+
+func TestEnableRegistersForLoginWithoutStarting(t *testing.T) {
+	spec := DefaultSpec("/usr/bin/maple-badger", func(string) string { return "" })
+	for goos, want := range map[string]string{
+		"darwin": "",
+		"linux":  "systemctl --user daemon-reload;systemctl --user enable " + Unit,
+	} {
+		r := &recorder{out: map[string]string{}}
+		m := &Manager{GOOS: goos, Home: t.TempDir(), UID: 501, Run: r.run}
+		if err := m.Enable(spec); err != nil {
+			t.Fatal(goos, err)
+		}
+		if got := strings.Join(r.calls, ";"); got != want {
+			t.Fatalf("%s: calls %q, want %q", goos, got, want)
+		}
+		if st, _ := m.Status(); !st.Installed {
+			t.Fatalf("%s: not installed after Enable", goos)
+		}
+	}
+}
+
+func TestDisableLeavesThisProcessRunning(t *testing.T) {
+	show := "systemctl --user show " + Unit + " --property=ActiveState,MainPID"
+	cases := []struct {
+		name, goos, out string
+		self            int
+		want            string
+	}{
+		{"linux self", "linux", "ActiveState=active\nMainPID=77\n", 77,
+			show + ";systemctl --user disable " + Unit + ";systemctl --user daemon-reload"},
+		{"linux other", "linux", "ActiveState=active\nMainPID=77\n", 5,
+			show + ";systemctl --user disable --now " + Unit + ";systemctl --user daemon-reload"},
+		{"darwin self", "darwin", "\tstate = running\n\tpid = 77\n", 77,
+			"launchctl print gui/501/" + Label},
+		{"darwin other", "darwin", "\tstate = running\n\tpid = 77\n", 5,
+			"launchctl print gui/501/" + Label + ";launchctl bootout gui/501/" + Label},
+	}
+	for _, c := range cases {
+		key := show
+		if c.goos == "darwin" {
+			key = "launchctl print gui/501/" + Label
+		}
+		r := &recorder{out: map[string]string{key: c.out}}
+		m := &Manager{GOOS: c.goos, Home: t.TempDir(), UID: 501, Run: r.run}
+		path, _ := m.Path()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.Disable(c.self); err != nil {
+			t.Fatal(c.name, err)
+		}
+		if got := strings.Join(r.calls, ";"); got != c.want {
+			t.Fatalf("%s: calls %q\nwant %q", c.name, got, c.want)
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("%s: file still there", c.name)
+		}
+	}
+}

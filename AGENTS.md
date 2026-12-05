@@ -133,7 +133,6 @@ make run-headless     # API only, no badge
 
 ## Open work
 
-- Start at login: `maple-badger service install|uninstall|restart|status` exists; a setup-page switch does not yet.
 - Packaging: signed and notarized macOS build (today unsigned; see `infra/README.md`).
 - Tailscale agents: verify on a real tailnet (needs a second machine).
 - Badge menu icon: `icon.png` is installed, but the stock menu ignores it until patched with
