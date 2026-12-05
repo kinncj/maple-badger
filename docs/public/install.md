@@ -5,6 +5,10 @@ you use Bluetooth. Both run on macOS and Linux, on Apple silicon, Intel and ARM.
 
 <!-- toc -->
 
+> [!TIP]
+> Want the whole thing in order, USB access and start-at-login included? Follow the tutorial for
+> [Linux](setup-linux.md) or [macOS](setup-macos.md).
+
 ## In plain words
 
 - **One line:** `curl -fsSL https://raw.githubusercontent.com/kinncj/maple-badger/main/infra/install.sh | sh`

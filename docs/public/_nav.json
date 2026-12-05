@@ -12,6 +12,12 @@
        "file": "index.md"
       },
       {
+       "file": "setup-linux.md"
+      },
+      {
+       "file": "setup-macos.md"
+      },
+      {
        "file": "install.md"
       },
       {

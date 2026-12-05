@@ -34,6 +34,9 @@ It comes in two parts:
 
 ## Start here
 
+The quickest way is the step-by-step tutorial for [Linux](setup-linux.md) or [macOS](setup-macos.md): install, USB
+access, start at login, the badge app, your agents and a test question, in order. Or go page by page:
+
 <!-- steps -->
 1. [Install](install.md) the companion.
 2. Follow [Your first badge](getting-started.md): start the companion, put the app on the badge, and ask a test

@@ -31,6 +31,10 @@ If the repository is private, sign in with `gh auth login` first; the script the
 On Linux it also copies the udev rule to `~/.local/share/maple-badger/` and prints the `sudo cp` that
 lets you open the badge without joining `dialout`. From source: `make install` (same place).
 
+New here? The step-by-step tutorials walk through everything in order, udev rule and start-at-login included:
+[Linux](https://kinncj.github.io/maple-badger/docs/setup-linux.html) and
+[macOS](https://kinncj.github.io/maple-badger/docs/setup-macos.html).
+
 ## Quickstart
 
 The best experience is agents running in [Herdr](https://github.com/herdrdev/herdr) panes plus `maple-badger hooks install`:
