@@ -84,3 +84,4 @@ call `maple-badger` themselves.
 
 - [Using the badge](badge.md): what each screen means and what the buttons do.
 - [Bluetooth and Wi-Fi](wireless.md): unplug the badge.
+- [Start at login](start-at-login.md): keep the companion running in the background.

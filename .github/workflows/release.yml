@@ -1,15 +1,24 @@
 name: Release
 
-# Push a tag like v2026.12.04 to publish maple-badger for macOS and Linux.
+# Push a semver tag (v1.2.3, or v1.2.3-rc.1 for a pre-release) to publish maple-badger for macOS and Linux.
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    name: Check the tag is semver
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "$GITHUB_REF_NAME" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$' \
+            || { echo "::error::$GITHUB_REF_NAME is not a semver tag (vMAJOR.MINOR.PATCH[-PRERELEASE])"; exit 1; }
+
   ci:
+    needs: version
     uses: ./.github/workflows/ci.yml
 
   build:
@@ -61,6 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          pre=; case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes $pre \
             --title "maple-badger $GITHUB_REF_NAME" \
             dist/maple-badger_*.tar.gz dist/checksums.txt infra/install.sh

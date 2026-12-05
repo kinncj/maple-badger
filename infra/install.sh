@@ -2,7 +2,7 @@
 # Install maple-badger and maple-badger-ble from a GitHub release.
 #
 #   curl -fsSL https://raw.githubusercontent.com/kinncj/maple-badger/main/infra/install.sh | sh
-#   sh install.sh [--version v2026.12.04] [--prefix ~/.local]
+#   sh install.sh [--version v0.1.0] [--prefix ~/.local]
 #   Env: BADGER_VERSION, BADGER_PREFIX, BADGER_REPO, BADGER_DOWNLOAD_URL (mirror; needs a version)
 #
 # Uses `gh` when it is installed and signed in (works for private repos), else curl.

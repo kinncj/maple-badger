@@ -822,7 +822,7 @@ RELEASE_PREPAINT = ("try{var v=r.getAttribute('data-release');if(v&&localStorage
                     "r.classList.add('rel-off')}catch(e){}" % RELEASE_KEY)
 PREPAINT = PREPAINT % RELEASE_PREPAINT
 RELEASE_ENV = "MAPLE_BADGER_SITE_RELEASE"
-# A release tag: vYYYY.MM.DD (this project's) or vX.Y.Z. Leading zeros are allowed, for the dates.
+# A release tag: semver, vMAJOR.MINOR.PATCH.
 RELEASE_TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 RELEASE_NOTES = REPO_URL + "/releases/tag/v%s"
 RELEASE_ATTRS_MARKER = "@RELEASE_ATTRS@"
@@ -836,8 +836,7 @@ RELEASE_BAR = ('<div class="relbar" role="region" aria-label="New release"><p>MA
 
 
 def newest_stable(tags):
-    """The newest release among tag names, compared as numbers (v2026.12.04 is newer than v2026.9.30, and
-    2.10.0 than 2.9.0), written as the tag writes it without its "v". Pre-releases (v2.2.0-rc1) and anything
+    """The newest release among tag names, compared as numbers (2.10.0 is newer than 2.9.0), written as the tag writes it without its "v". Pre-releases (v2.2.0-rc1) and anything
     that is not vA.B.C are ignored. None when there is none."""
     best = None
     for t in tags:
@@ -862,7 +861,7 @@ def git_tags(repo):
 def release_version(explicit=None, env=None, repo=ROOT):
     """The release the site announces, and a note saying where it came from. An explicit version (the
     --release-version argument, else the MAPLE_BADGER_SITE_RELEASE variable) wins; "none" turns the notice
-    off. Otherwise it is the newest vYYYY.MM.DD or vX.Y.Z tag in the checkout. With no tag (a shallow
+    off. Otherwise it is the newest vX.Y.Z tag in the checkout. With no tag (a shallow
     checkout, or no git at all) there is no notice rather than a wrong one. Raises ValueError for a bad
     explicit value."""
     env = os.environ if env is None else env
@@ -873,13 +872,13 @@ def release_version(explicit=None, env=None, repo=ROOT):
         if value.lower() == "none":
             return None, "no release notice (%s=none)" % where
         if not RELEASE_TAG.match(value):
-            raise ValueError("%s must be a version like 2026.12.04 or v2026.12.04, or none; got %r" % (where, value))
+            raise ValueError("%s must be a version like 1.2.3 or v1.2.3, or none; got %r" % (where, value))
         return value.lstrip("v"), "release notice for %s (from %s)" % (value.lstrip("v"), where)
     tags = git_tags(repo)
     v = newest_stable(tags or [])
     if v:
         return v, "release notice for %s (the newest release tag)" % v
-    return None, "no release notice: no vYYYY.MM.DD or vX.Y.Z tag found (pass --release-version to set one)"
+    return None, "no release notice: no vX.Y.Z tag found (pass --release-version to set one)"
 
 
 def release_attrs(version):
@@ -1415,8 +1414,8 @@ def main():
     sim.add_argument("--simulator", metavar="DIR", help="an already-fetched badge simulator, instead of fetching it")
     sim.add_argument("--no-simulator", action="store_true", help="leave the badge simulator out of the live demo")
     ap.add_argument("--release-version", default=None,
-                    help="the release the site announces (2026.12.04, or none); default: $%s, else the newest "
-                         "vYYYY.MM.DD or vX.Y.Z git tag" % RELEASE_ENV)
+                    help="the release the site announces (1.2.3, or none); default: $%s, else the newest "
+                         "vX.Y.Z git tag" % RELEASE_ENV)
     args = ap.parse_args()
     try:
         release, note = release_version(args.release_version)

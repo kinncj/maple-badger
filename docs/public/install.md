@@ -24,12 +24,12 @@ The script:
 3. puts `maple-badger` and `maple-badger-ble` in `~/.local/bin`;
 4. on Linux, also copies the badge's udev rule to `~/.local/share/maple-badger/`.
 
-It never uses `sudo` and does not install a login service. If `~/.local/bin` is not on your `PATH`, it tells you
+It never uses `sudo` and does not install a login service; [Start at login](start-at-login.md) shows how. If `~/.local/bin` is not on your `PATH`, it tells you
 the line to add.
 
 | Option | Environment variable | Default |
 | --- | --- | --- |
-| `--version v2026.12.04` | `BADGER_VERSION` | the latest release |
+| `--version v0.1.0` | `BADGER_VERSION` | the latest release |
 | `--prefix DIR` | `BADGER_PREFIX` | `~/.local` |
 | | `BADGER_REPO` | `kinncj/maple-badger` |
 | | `BADGER_DOWNLOAD_URL` | GitHub releases; set it to use a mirror (needs `--version`) |
@@ -68,7 +68,8 @@ make install          # builds and copies both programs to ~/.local/bin
 
 ## Update
 
-Run the install script again. If `maple-badger serve` is running, restart it to use the new version, and use
+Run the install script again. If `maple-badger serve` is running, restart it (for the [login service](start-at-login.md),
+that is one command) to use the new version, and use
 **Install on badge** on the setup page if the release notes mention the badge app.
 
 ## Coming from an older version called `badger`

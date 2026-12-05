@@ -18,7 +18,7 @@ release pipeline and no way to install without building from source.
   settings and the macOS Bluetooth permission for no user-visible gain.
 - Hook configs are written with the binary's absolute path and recognised by `hook --from <harness>`,
   so `maple-badger hooks install` replaces entries an older `badger` wrote.
-- GitHub Actions runs `make ci` on Linux and macOS for every push and pull request. A `v*` tag builds
+- GitHub Actions runs `make ci` on Linux and macOS for every push and pull request. A semver tag (`v1.2.3`, or `v1.2.3-rc.1` for a pre-release) builds
   Linux on Ubuntu and macOS on a Mac runner (cgo for CoreBluetooth), packages
   `maple-badger_<version>_<os>_<arch>.tar.gz` with `checksums.txt`, attests provenance, and publishes
   a release. `infra/install.sh` installs from it without sudo.

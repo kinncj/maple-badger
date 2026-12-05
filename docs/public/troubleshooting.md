@@ -68,5 +68,5 @@ current question.
 
 ## Port 7341 is in use
 
-Another `maple-badger serve` is probably running. Stop it, or use `serve --addr 127.0.0.1:7351` (the CLI and hooks
+Another `maple-badger serve` is probably running, perhaps the one [started at login](start-at-login.md). Stop it, or use `serve --addr 127.0.0.1:7351` (the CLI and hooks
 find the new address in the `endpoint` file).

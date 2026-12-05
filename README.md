@@ -24,7 +24,7 @@ From a release (macOS and Linux, amd64 and arm64). Installs `maple-badger` and `
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kinncj/maple-badger/main/infra/install.sh | sh
-sh infra/install.sh --version v2026.12.04 --prefix ~/.local   # a specific release, from a checkout
+sh infra/install.sh --version v0.1.0 --prefix ~/.local   # a specific release, from a checkout
 ```
 
 If the repository is private, sign in with `gh auth login` first; the script then downloads with `gh`.
@@ -118,7 +118,8 @@ GitHub Actions (`.github/workflows`):
   attests build provenance, and publishes a GitHub release with the archives, `checksums.txt` and
   `install.sh`.
 
-To release: `git tag v2026.12.04 && git push origin v2026.12.04`. The version printed by
+Versions are [semver](https://semver.org/). To release: `git tag v0.1.0 && git push origin v0.1.0` (a tag like
+`v0.2.0-rc.1` publishes a pre-release; anything that is not `vMAJOR.MINOR.PATCH` is refused). The version printed by
 `maple-badger version` is the tag without the `v`. Dependabot keeps Go modules and actions current.
 
 `make badge-preview` renders every badge screen on your computer (Pillow, in a local venv) to
@@ -143,7 +144,7 @@ That edits a system file, so badger does not do it for you.
 | Harness hooks (`maple-badger hook`, `maple-badger hooks install`) | Working; Claude Code and Copilot CLI verified live, including questions answered on the badge |
 | Wi-Fi and BLE transports, pairing, desk sensing | Working, verified on hardware |
 | Setup page, uninstall (`maple-badger uninstall`) | Working |
-| Run at login (launchd / systemd) | Code in `core/service`, not yet exposed in the CLI |
+| Run at login (launchd / systemd) | Documented by hand (docs/public/start-at-login.md); `core/service` not yet exposed in the CLI |
 | Tailscale: agents on other machines (`--tailnet`, off by default) | Working in tests; live tailnet check pending |
 | GitHub mirror (review requests, your PRs' checks; `--github`, off by default) | Working |
 | Item actions on the badge (open on computer, snooze, dismiss, mute, unmute, show again; saved across restarts) | Working; dismiss and mute verified on hardware |
@@ -155,3 +156,11 @@ That edits a system file, so badger does not do it for you.
 
 See [docs/architecture.md](docs/architecture.md), [docs/protocol.md](docs/protocol.md) and
 [docs/adr](docs/adr).
+
+## License
+
+Copyright (C) 2026 Kinn Coelho Juliao <kinncj@protonmail.com>.
+
+MAPLE Badger is free software under the [GNU Affero General Public License v3.0](LICENSE). The website's live demo
+hosts the badge simulator from [badger.github.io](https://badger.github.io/) under its own MIT licence, shipped
+alongside it.

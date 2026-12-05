@@ -6,7 +6,9 @@ PKG       := ./app/companion/cmd/maple-badger
 # Bluetooth helper; badger finds it in the same directory.
 BLE_BIN   := bin/maple-badger-ble
 BLE_PKG   := ./app/companion/cmd/maple-badger-ble
-VERSION   ?= $(shell date -u +%Y.%m.%d)-dev
+# Semver. Releases pass the tag (v1.2.3 -> 1.2.3); local builds describe the checkout, e.g. 0.1.0-3-gabc1234.
+VERSION   ?= $(shell git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//' || true)
+VERSION   := $(or $(VERSION),0.0.0-dev)
 LDFLAGS   := -s -w -X main.version=$(VERSION)
 BADGE_APP := app/badge/companion/__init__.py
 PREFIX    ?= $(HOME)/.local

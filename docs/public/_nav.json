@@ -19,6 +19,9 @@
       },
       {
        "file": "wireless.md"
+      },
+      {
+       "file": "start-at-login.md"
       }
      ]
     }
