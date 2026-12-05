@@ -44,8 +44,9 @@ func IsQuestion(ev Event) bool {
 }
 
 // Questions reads the question tool's input. It returns nil if any question
-// is one the badge can't answer (free text, numbers, too many options), so
-// the whole prompt stays in the terminal rather than being half answered.
+// is one the badge can't answer (numbers, formatted text such as dates, too
+// many options), so the whole prompt stays in the terminal rather than being
+// half answered. A plain free-text field gets canned replies (FreeText).
 func Questions(ev Event) []AskQuestion {
 	switch ev.Harness {
 	case "claude":
@@ -124,6 +125,7 @@ type choice struct {
 type field struct {
 	Type      string   `json:"type"`
 	Title     string   `json:"title"`
+	Format    string   `json:"format"`
 	Enum      []any    `json:"enum"`
 	EnumNames []string `json:"enumNames"`
 	OneOf     []choice `json:"oneOf"`
@@ -142,6 +144,11 @@ func copilotField(key string, raw json.RawMessage) (AskQuestion, bool) {
 		aq.Options, aq.Values = []string{"Yes", "No"}, []any{true, false}
 	case "string":
 		aq.Options, aq.Values = options(f)
+		if len(aq.Options) == 0 && f.Format == "" {
+			// The badge can't type. It offers replies that answer most free-text
+			// questions, and "Answer at the computer" for the rest.
+			aq.Options, aq.Values = FreeTextOptions, FreeTextValues
+		}
 	case "array":
 		// The badge picks one; a multi-select answer is a one-item list.
 		if f.Items == nil {
@@ -155,6 +162,13 @@ func copilotField(key string, raw json.RawMessage) (AskQuestion, bool) {
 	}
 	return aq, answerable(aq)
 }
+
+// FreeTextOptions are the badge's buttons for a free-text question, and
+// FreeTextValues what each sends back as the typed answer.
+var (
+	FreeTextOptions = []string{"Yes", "No", "Use your judgement"}
+	FreeTextValues  = []any{"yes", "no", "Use your best judgement and carry on."}
+)
 
 func options(f field) ([]string, []any) {
 	var labels []string

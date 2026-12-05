@@ -141,9 +141,40 @@ func TestCopilotAskUserIsAnsweredOnTheBadge(t *testing.T) {
 		t.Fatalf("decision = %s", out)
 	}
 
-	// A free-text field can't be answered on the badge; the terminal keeps the prompt.
-	free, _ := json.Marshal(map[string]any{"toolName": "ask_user", "toolArgs": `{"message":"m","requestedSchema":{"properties":{"name":{"type":"string","title":"Name?"}}}}`})
-	if ev, _ := hooks.Parse("copilot", "preToolUse", free); hooks.IsQuestion(ev) {
-		t.Fatal("free-text question sent to the badge")
+	// A formatted field (a date, an email) or a number stays in the terminal.
+	for _, schema := range []string{
+		`{"when":{"type":"string","title":"When?","format":"date"}}`,
+		`{"n":{"type":"integer","title":"How many?"}}`,
+	} {
+		b, _ := json.Marshal(map[string]any{"toolName": "ask_user", "toolArgs": `{"message":"m","requestedSchema":{"properties":` + schema + `}}`})
+		if ev, _ := hooks.Parse("copilot", "preToolUse", b); hooks.IsQuestion(ev) {
+			t.Fatalf("%s sent to the badge", schema)
+		}
+	}
+}
+
+func TestCopilotFreeTextGetsCannedReplies(t *testing.T) {
+	args := `{"message":"Before I push","requestedSchema":{"properties":{"note":{"type":"string","title":"Anything to add to the PR description?"}}}}`
+	body, _ := json.Marshal(map[string]any{"sessionId": "s1", "toolName": "ask_user", "toolArgs": args})
+	ev, err := hooks.Parse("copilot", "preToolUse", body)
+	if err != nil || !hooks.IsQuestion(ev) {
+		t.Fatalf("free text not sent to the badge: %v", err)
+	}
+	q := hooks.Questions(ev)[0]
+	if q.Text != "Anything to add to the PR description?" || strings.Join(q.Options, "|") != "Yes|No|Use your judgement" {
+		t.Fatalf("question = %+v", q)
+	}
+
+	for i, want := range hooks.FreeTextValues {
+		api := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: i}}
+		answers, ok := answerQuestions(api, ev, "s", "a", time.Minute)
+		if !ok || answers["note"] != want {
+			t.Fatalf("choice %d: answers = %v, %v", i, answers, ok)
+		}
+	}
+	// "Answer at the computer" (the last button) hands the form back to the terminal.
+	api := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: len(hooks.FreeTextOptions)}}
+	if _, ok := answerQuestions(api, ev, "s", "a", time.Minute); ok {
+		t.Fatal("answer at the computer was treated as an answer")
 	}
 }

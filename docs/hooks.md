@@ -89,9 +89,12 @@ on the badge with its options plus "Answer at the computer". This needs no
 
 Copilot's form fields work when they are a choice list (`enum`, `oneOf`,
 `anyOf`), a yes/no `boolean`, or an `array` of choices (the badge picks one).
-The terminal takes over when the badge is offline, nobody answers in time, you
-choose "Answer at the computer", or any question has free text, a number, or
-more than five options.
+A plain free-text `string` field gets canned replies, since the badge can't
+type: **Yes** (`"yes"`), **No** (`"no"`) and **Use your judgement** (`"Use your
+best judgement and carry on."`). The terminal takes over when the badge is
+offline, nobody answers in time, you choose "Answer at the computer", or any
+question is a number, formatted text (a `format` such as `date` or `email`), or
+has more than five options.
 
 **Where the question appears**
 
