@@ -82,6 +82,9 @@ func FindPort() (string, error) {
 
 // ErrNoPort means no badge is plugged in over USB. That is normal when the
 // badge is on Bluetooth or Wi-Fi, so Run waits for one quietly.
+// ErrNoAccess is a badge port this user may not open (Linux without the udev rule).
+var ErrNoAccess = errors.New("no permission to open the badge's serial port")
+
 var ErrNoPort = errors.New("no badge found on USB")
 
 // usbIdlePoll is how often Run looks for a USB badge while none is plugged in.
@@ -222,6 +225,7 @@ func (u *USB) Run(ctx context.Context) {
 	// unplug or a job that dropped the badge off USB, and may land mid-boot.
 	settle := false
 	waiting := false // logged "waiting for a USB badge" since the last port
+	denied := false  // logged "no permission" since the port last changed
 	for ctx.Err() == nil {
 		err := u.once(ctx, settle)
 		settle = true
@@ -241,6 +245,20 @@ func (u *USB) Run(ctx context.Context) {
 			continue
 		}
 		waiting = false
+		if errors.Is(err, ErrNoAccess) {
+			if !denied {
+				u.Log.Warn("badge on USB, but this user may not open it", "err", err,
+					"fix", "Linux: install the udev rule (maple-badger service udev), then unplug and plug the badge in")
+				denied = true
+			}
+			settle = false // nothing booted; no need to wait for it again
+			select {
+			case <-ctx.Done():
+			case <-time.After(usbIdlePoll):
+			}
+			continue
+		}
+		denied = false
 		if errors.Is(err, errDetached) {
 			u.Log.Info("badge left USB serial for a job; waiting for it to return")
 			select {
@@ -279,6 +297,10 @@ func (u *USB) once(ctx context.Context, settle bool) error {
 	}
 	sp, err := serial.Open(port, &serial.Mode{BaudRate: 115200})
 	if err != nil {
+		var pe *serial.PortError
+		if errors.Is(err, os.ErrPermission) || (errors.As(err, &pe) && pe.Code() == serial.PermissionDenied) {
+			return fmt.Errorf("%w: %s", ErrNoAccess, port)
+		}
 		return fmt.Errorf("open %s: %w", port, err)
 	}
 	u.mu.Lock()
