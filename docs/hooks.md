@@ -88,7 +88,9 @@ on the badge with its options plus "Answer at the computer". This needs no
 | Copilot CLI | `ask_user` | `preToolUse` (timeout raised to 600 s) | the call is denied with the answers as the reason, which the agent reads as the tool result |
 
 Copilot's form fields work when they are a choice list (`enum`, `oneOf`,
-`anyOf`), a yes/no `boolean`, or an `array` of choices (the badge picks one).
+`anyOf`), a yes/no `boolean`, or an `array` of choices (a multi-select: the
+badge ticks several and the answer is the list). Claude's `multiSelect`
+questions tick several too, answered as the labels joined with `, `.
 A plain free-text `string` field gets canned replies, since the badge can't
 type: **Yes** (`"yes"`), **No** (`"no"`) and **Use your judgement** (`"Use your
 best judgement and carry on."`). The terminal takes over when the badge is

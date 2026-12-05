@@ -100,6 +100,8 @@ synced_at = None
 idx = 0
 sel = 0
 current = None  # (id, version) on screen
+ticked = []  # multi-select: choice indexes ticked on the question on screen
+ticked_for = None  # (id, version) those ticks belong to
 sending = None
 waiting_until = 0
 toast = None  # (text, pen, until)
@@ -991,7 +993,7 @@ def handle(msg):
                 sel = 0
         if reqs:
             current = (reqs[idx]["id"], reqs[idx]["v"])
-            sel = min(sel, len(reqs[idx]["c"]) - 1)
+            sel = min(sel, rows_of(reqs[idx]) - 1)
         else:
             current = None
             if view == "q":
@@ -1088,12 +1090,24 @@ def handle_buttons():
     if view == "q":
         r = reqs[idx]
         if pressed(BUTTON_UP):
-            sel = (sel - 1) % len(r["c"])
+            sel = (sel - 1) % rows_of(r)
         if pressed(BUTTON_DOWN):
-            sel = (sel + 1) % len(r["c"])
+            sel = (sel + 1) % rows_of(r)
         if pressed(BUTTON_SELECT) and remaining_s(r) > 0:
-            sending, waiting_until = r["id"], badge.ticks + REPLY_MS
-            emit({"t": "ans", "id": r["id"], "v": r["v"], "s": r["s"], "c": sel})
+            t = ticks(r)
+            if r.get("m") and sel < len(r["c"]):
+                if sel in t:
+                    t.remove(sel)
+                else:
+                    t.append(sel)
+            elif r.get("m") and not t:
+                toast = ("Tick at least one first", AMBER, badge.ticks + TOAST_MS)
+            elif r.get("m"):
+                sending, waiting_until = r["id"], badge.ticks + REPLY_MS
+                emit({"t": "ans", "id": r["id"], "v": r["v"], "s": r["s"], "c": min(t), "cs": sorted(t)})
+            else:
+                sending, waiting_until = r["id"], badge.ticks + REPLY_MS
+                emit({"t": "ans", "id": r["id"], "v": r["v"], "s": r["s"], "c": sel})
     elif view == "now" and mute_view:
         hr = hidden_rows()
         rows = len(hr) + 1
@@ -1243,6 +1257,18 @@ def draw_footer(hint):
         screen.rectangle(x + i * 12, H - 11, 8, 3)
 
 
+def rows_of(r):
+    # A multi-select question ends with a Send row after its choices.
+    return len(r["c"]) + (1 if r.get("m") else 0)
+
+
+def ticks(r):
+    global ticked, ticked_for
+    if ticked_for != (r["id"], r["v"]):
+        ticked, ticked_for = [], (r["id"], r["v"])
+    return ticked
+
+
 def countdown(r):
     return remaining_s(r) / r["tot"] if r["tot"] else 0
 
@@ -1255,10 +1281,12 @@ def draw_request(r):
         meta = "%d of %d   %s" % (idx + 1, len(reqs), meta)
     write(meta, W - 12 - measure(meta, 12), 37, 12, RED if countdown(r) <= 0.2 else MUTED)
 
-    n = len(r["c"])
+    multi = r.get("m")
+    n = rows_of(r)
+    t = ticks(r)
     y = 56
     # Many choices: give them the room, so rows stay big enough to read.
-    for line in wrap(r["q"], W - 24, 17, 3 if n <= 3 else 2):
+    for line in wrap(r["q"], W - 24, 17, 3 if n <= 3 else 2 if n <= 6 else 1):
         write(line, 12, y, 17, FG)
         y += 21
 
@@ -1269,15 +1297,35 @@ def draw_request(r):
     for i in range(n):
         screen.rectangle(10, y + i * row, W - 20, row - 3)
     at = bar("q", 10, y + sel * row, W - 20, row - 3, ACCENT)
-    for i, choice in enumerate(r["c"]):
+    labels = r["c"] + (["Send %d" % len(t) if t else "Send"] if multi else [])
+    for i, choice in enumerate(labels):
         chosen = i == sel and at == y
         ink = ON_ACCENT if chosen else FG
         top = y + (row - 3 - size) // 2 - 1
-        write(str(i + 1), 20, top, size, ink if chosen else MUTED)
+        if not multi:
+            write(str(i + 1), 20, top, size, ink if chosen else MUTED)
+        elif i < len(r["c"]):
+            # A tick box: filled when ticked, hollow when not.
+            box, bx, by = size - 4, 20, y + (row - 3 - (size - 4)) // 2
+            screen.pen = ink if chosen else (ACCENT if i in t else MUTED)
+            screen.rectangle(bx, by, box, box)
+            if i not in t:
+                screen.pen = ACCENT if chosen else PANEL
+                screen.rectangle(bx + 2, by + 2, box - 4, box - 4)
+        else:
+            ink = ink if chosen or t else MUTED
         write(fit(choice, W - 64, size), 40, top, size, ink)
         y += row
 
-    draw_footer("Sending..." if sending else "UP/DOWN choose   SELECT send")
+    if sending:
+        hint = "Sending..."
+    elif multi and sel < len(r["c"]):
+        hint = "UP/DOWN choose   SELECT tick"
+    elif multi:
+        hint = "SELECT send the ticked ones"
+    else:
+        hint = "UP/DOWN choose   SELECT send"
+    draw_footer(hint)
 
 
 def draw_centered(lines, y):

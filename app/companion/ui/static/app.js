@@ -201,12 +201,40 @@ function renderLive(statuses, reqs) {
     const ch = el("div", "b-choices");
     ch.setAttribute("role", "group");
     ch.setAttribute("aria-label", "Answer: " + r.question);
-    (r.choices || []).forEach((c, i) => {
-      const b = el("button", "btn", c);
-      b.type = "button";
-      b.addEventListener("click", () => answerFromPage(r, i, ch));
-      ch.append(b);
-    });
+    if (r.multi) {
+      // Multi-select: choices toggle, Send answers with every pressed one. Ticks survive a refresh.
+      const key = r.id + "/" + r.version;
+      const t = (pageTicks[key] = pageTicks[key] || []);
+      const send = el("button", "btn primary", "");
+      const label = () => (send.textContent = t.length ? "Send " + t.length : "Send");
+      (r.choices || []).forEach((c, i) => {
+        const b = el("button", "btn", c);
+        b.type = "button";
+        b.setAttribute("aria-pressed", t.includes(i) ? "true" : "false");
+        b.addEventListener("click", () => {
+          const at = t.indexOf(i);
+          if (at < 0) t.push(i);
+          else t.splice(at, 1);
+          b.setAttribute("aria-pressed", at < 0 ? "true" : "false");
+          label();
+        });
+        ch.append(b);
+      });
+      send.type = "button";
+      label();
+      send.addEventListener("click", () => {
+        if (!t.length) return toast("Pick at least one first.");
+        answerFromPage(r, t.slice().sort((a, b) => a - b), ch);
+      });
+      ch.append(send);
+    } else {
+      (r.choices || []).forEach((c, i) => {
+        const b = el("button", "btn", c);
+        b.type = "button";
+        b.addEventListener("click", () => answerFromPage(r, i, ch));
+        ch.append(b);
+      });
+    }
     main.append(ch);
     const meta = el("div", "b-meta");
     meta.append(el("span", "b-who", r.agent || "agent"), el("span", "b-when", until(r.expires_at)));
@@ -257,12 +285,19 @@ function itemActions(x) {
   return row;
 }
 
+// Multi-select picks made on the page, by request id/version, so a refresh keeps them.
+const pageTicks = {};
+
+// answerFromPage sends one choice index, or a list of them for a multi-select request.
 async function answerFromPage(r, i, group) {
   for (const b of group.querySelectorAll("button")) b.disabled = true;
+  const many = Array.isArray(i);
   try {
     await api("POST", "/v1/requests/" + encodeURIComponent(r.id) + "/answer",
-      { session_id: r.session_id, version: r.version, choice_index: i, by: "page" });
-    toast("Answered \u201c" + r.choices[i] + "\u201d. " + (r.agent || "The agent") + " has it.");
+      many ? { session_id: r.session_id, version: r.version, choice_indexes: i, by: "page" }
+        : { session_id: r.session_id, version: r.version, choice_index: i, by: "page" });
+    const said = many ? i.map((k) => r.choices[k]).join(", ") : r.choices[i];
+    toast("Answered \u201c" + said + "\u201d. " + (r.agent || "The agent") + " has it.");
   } catch (e) {
     if (e.message !== "signed out") toast("Not sent: " + e.message);
   }

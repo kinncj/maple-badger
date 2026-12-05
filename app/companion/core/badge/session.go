@@ -35,6 +35,7 @@ type wireReq struct {
 	Agent   string   `json:"a"`
 	Q       string   `json:"q"`
 	Choices []string `json:"c"`
+	Multi   int      `json:"m,omitempty"` // 1: tick several, then send
 	TTL     int      `json:"ttl"`
 	Total   int      `json:"tot"`
 }
@@ -98,6 +99,7 @@ type inbound struct {
 	Version int    `json:"v"`
 	Session string `json:"s"`
 	Choice  int    `json:"c"`
+	Choices []int  `json:"cs"`  // ans on a multi-select request: every pick
 	Action  string `json:"a"`   // act: open, snooze, dismiss or mute
 	MemFree *int   `json:"mf"`  // ping: free heap bytes after a collection
 	Err     string `json:"err"` // hello: traceback saved by an earlier run
@@ -192,7 +194,7 @@ func (s *Session) snapshot() syncMsg {
 		}
 		msg.Reqs = append(msg.Reqs, wireReq{
 			ID: r.ID, Version: r.Version, Session: r.SessionID, Agent: r.Agent, Q: r.Question,
-			Choices: r.Choices, TTL: ttl, Total: int(r.ExpiresAt.Sub(r.CreatedAt).Seconds()),
+			Choices: r.Choices, Multi: b2i(r.Multi), TTL: ttl, Total: int(r.ExpiresAt.Sub(r.CreatedAt).Seconds()),
 		})
 	}
 	for _, st := range s.Store.Statuses() {
@@ -338,11 +340,15 @@ func (s *Session) readLoop(ctx context.Context, rw io.ReadWriter) error {
 			}
 		case "ans":
 			res := resultMsg{T: "res", ID: m.ID, OK: true}
-			if _, err := s.Store.Answer(m.ID, m.Version, m.Session, m.Choice, "badge"); err != nil {
+			picks := m.Choices
+			if picks == nil {
+				picks = []int{m.Choice}
+			}
+			if _, err := s.Store.AnswerMany(m.ID, m.Version, m.Session, picks, "badge"); err != nil {
 				res.OK, res.Why = false, reason(err)
 				s.Log.Info("badge answer rejected", "id", m.ID, "why", res.Why)
 			} else {
-				s.Log.Info("badge answer accepted", "id", m.ID, "choice", m.Choice)
+				s.Log.Info("badge answer accepted", "id", m.ID, "choices", picks)
 			}
 			if err := s.send(rw, res); err != nil {
 				return err
@@ -411,4 +417,11 @@ func reason(err error) string {
 	default:
 		return "rejected"
 	}
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

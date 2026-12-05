@@ -19,12 +19,12 @@ curl -s -H "Authorization: Bearer $(cat ~/.config/badger/token)" http://127.0.0.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/v1/requests` | Ask: `{session_id, agent, question, choices, ttl_seconds}` |
+| POST | `/v1/requests` | Ask: `{session_id, agent, question, choices, multi, ttl_seconds}`; `multi: true` allows several picks |
 | GET | `/v1/requests` | Waiting questions |
 | GET | `/v1/requests/{id}` | One question, with its state, version and answer |
 | PATCH | `/v1/requests/{id}` | Change a waiting question; bumps its version |
 | GET | `/v1/requests/{id}/wait?timeout=60` | Wait up to 120 seconds for it to finish |
-| POST | `/v1/requests/{id}/answer` | `{session_id, version, choice_index, by}` |
+| POST | `/v1/requests/{id}/answer` | `{session_id, version, choice_index, by}`, or `choice_indexes: [0, 2]` for a multi-select question |
 | POST | `/v1/requests/{id}/cancel` | Withdraw it |
 
 Limits: the question up to 280 characters, 2 to 6 choices of up to 40 characters, a TTL of 5 seconds to 1 hour. A new

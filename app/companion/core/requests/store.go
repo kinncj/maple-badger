@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -43,21 +44,26 @@ var (
 	ErrInvalid         = errors.New("invalid request")
 )
 
+// Answer is the pick. On a multi-select request ChoiceIndexes lists every
+// pick in order, ChoiceIndex is the first and Choice joins the labels with ", ".
 type Answer struct {
-	ChoiceIndex int       `json:"choice_index"`
-	Choice      string    `json:"choice"`
-	By          string    `json:"by"`
-	At          time.Time `json:"at"`
+	ChoiceIndex   int       `json:"choice_index"`
+	ChoiceIndexes []int     `json:"choice_indexes,omitempty"`
+	Choice        string    `json:"choice"`
+	By            string    `json:"by"`
+	At            time.Time `json:"at"`
 }
 
 type Request struct {
-	ID        string    `json:"id"`
-	Version   int       `json:"version"`
-	SessionID string    `json:"session_id"`
-	Agent     string    `json:"agent"`
-	HerdrPane string    `json:"herdr_pane,omitempty"`
-	Question  string    `json:"question"`
-	Choices   []string  `json:"choices"`
+	ID        string   `json:"id"`
+	Version   int      `json:"version"`
+	SessionID string   `json:"session_id"`
+	Agent     string   `json:"agent"`
+	HerdrPane string   `json:"herdr_pane,omitempty"`
+	Question  string   `json:"question"`
+	Choices   []string `json:"choices"`
+	// Multi lets the answer pick several choices.
+	Multi     bool      `json:"multi,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	ExpiresAt time.Time `json:"expires_at"`
 	State     State     `json:"state"`
@@ -70,6 +76,7 @@ type NewRequest struct {
 	HerdrPane string        `json:"herdr_pane,omitempty"`
 	Question  string        `json:"question"`
 	Choices   []string      `json:"choices"`
+	Multi     bool          `json:"multi,omitempty"`
 	TTL       time.Duration `json:"-"`
 }
 
@@ -208,7 +215,7 @@ func (s *Store) Create(n NewRequest) (Request, error) {
 	}
 	r := &Request{
 		ID: newID(), Version: 1, SessionID: n.SessionID, Agent: agent, HerdrPane: n.HerdrPane,
-		Question: n.Question, Choices: choices, CreatedAt: now, ExpiresAt: now.Add(ttl), State: Pending,
+		Question: n.Question, Choices: choices, Multi: n.Multi, CreatedAt: now, ExpiresAt: now.Add(ttl), State: Pending,
 	}
 	s.reqs[r.ID] = r
 	s.order = append(s.order, r.ID)
@@ -259,6 +266,12 @@ func (s *Store) Update(id, sessionID, question string, choices []string) (Reques
 }
 
 func (s *Store) Answer(id string, version int, sessionID string, choice int, by string) (Request, error) {
+	return s.AnswerMany(id, version, sessionID, []int{choice}, by)
+}
+
+// AnswerMany answers with one or more choices: exactly one unless the request
+// is multi-select, each in range and none twice.
+func (s *Store) AnswerMany(id string, version int, sessionID string, picks []int, by string) (Request, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
@@ -278,10 +291,20 @@ func (s *Store) Answer(id string, version int, sessionID string, choice int, by 
 		return *r, ErrAlreadyAnswered
 	case r.State != Pending || r.Version != version:
 		return *r, ErrChanged
-	case choice < 0 || choice >= len(r.Choices):
+	case len(picks) == 0 || (len(picks) > 1 && !r.Multi):
 		return *r, ErrInvalidChoice
 	}
-	r.Answer = &Answer{ChoiceIndex: choice, Choice: r.Choices[choice], By: by, At: now}
+	labels := make([]string, len(picks))
+	for i, c := range picks {
+		if c < 0 || c >= len(r.Choices) || slices.Contains(picks[:i], c) {
+			return *r, ErrInvalidChoice
+		}
+		labels[i] = r.Choices[c]
+	}
+	r.Answer = &Answer{ChoiceIndex: picks[0], Choice: strings.Join(labels, ", "), By: by, At: now}
+	if r.Multi {
+		r.Answer.ChoiceIndexes = slices.Clone(picks)
+	}
 	s.finishLocked(r, Answered)
 	return *r, nil
 }

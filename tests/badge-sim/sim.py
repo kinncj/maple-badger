@@ -4,6 +4,7 @@ Stubs the badge firmware (screen, buttons, lights, ticks) with Pillow, drives
 the app through a scripted session, writes a contact sheet, and exits non-zero
 when a check fails. Run it with: make badge-preview
 """
+import json
 import gc
 import os
 import sys
@@ -302,6 +303,30 @@ handle({"t": "res", "id": g["sending"], "ok": True})
 sync([QP], AG)
 step()
 shot("Answer landed: lights flash twice")
+
+# Multi-select: SELECT ticks, the Send row sends every tick.
+QM = {"id": "rm", "v": 1, "s": "claude-2", "a": "claude", "q": "Which checks should run before I push?", "m": 1,
+      "c": ["Lint", "Unit tests", "Integration tests", "Build", "Answer at the computer"], "ttl": 280, "tot": 300}
+handle({"t": "res", "id": g["sending"], "ok": True}) if g["sending"] else None
+sync([QM], AG)
+step()
+step("select")
+step("down")
+step("down")
+step("select")
+step("down")
+shot("Multi-select: SELECT ticks, Send sends them all")
+check(g["ticked"] == [0, 2], "ticks: %s" % g["ticked"])
+del SENT[:]
+step("down")
+step("down")
+step("select")
+shot("Multi-select: Send row")
+sent = [json.loads(x.split(" ", 1)[1]) for x in SENT if "\"ans\"" in x]
+check(sent and sent[-1].get("cs") == [0, 2], "multi answer sends every tick: %s" % sent)
+handle({"t": "res", "id": "rm", "ok": True})
+sync([], AG)
+step()
 
 # --- agent news -------------------------------------------------------------
 news = g["news"]

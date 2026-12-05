@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -111,11 +112,11 @@ func hook(args []string) error {
 // approve asks the badge whether to allow a tool call. Anything short of a
 // badge answer (no badge, timeout, interrupt) defers to the harness prompt.
 func approve(c apiClient, ev hooks.Event, session, agent string, ttl time.Duration) hooks.Approval {
-	idx, ok := askBadge(c, session, agent, hooks.Question(ev), hooks.ApprovalChoices, ttl)
+	picks, ok := askBadge(c, session, agent, hooks.Question(ev), hooks.ApprovalChoices, false, ttl)
 	if !ok {
 		return hooks.Defer
 	}
-	return hooks.FromChoice(idx)
+	return hooks.FromChoice(picks[0])
 }
 
 // answerAtComputer hands a question back to the terminal.
@@ -197,18 +198,19 @@ func answerQuestions(c apiClient, ev hooks.Event, session, agent string, ttl tim
 			return nil, false
 		}
 		choices = append(choices, answerAtComputer)
-		idx, ok := askBadge(c, session, agent, hooks.Fit(text, requests.MaxQuestionLen), choices, ttl)
-		if !ok || idx < 0 || idx >= len(q.Options) {
-			return nil, false
+		picks, ok := askBadge(c, session, agent, hooks.Fit(text, requests.MaxQuestionLen), choices, q.Multi, ttl)
+		if !ok || slices.ContainsFunc(picks, func(i int) bool { return i < 0 || i >= len(q.Options) }) {
+			return nil, false // includes "Answer at the computer"
 		}
-		answers[q.Key] = q.Values[idx]
+		answers[q.Key] = q.Answer(picks)
 	}
 	return answers, true
 }
 
-// askBadge asks one question and returns the chosen index. Anything short of
-// a badge answer (no badge, timeout, interrupt) returns ok=false.
-func askBadge(c apiClient, session, agent, question string, choices []string, ttl time.Duration) (int, bool) {
+// askBadge asks one question and returns the chosen indexes (one unless
+// multi). Anything short of a badge answer (no badge, timeout, interrupt)
+// returns ok=false.
+func askBadge(c apiClient, session, agent, question string, choices []string, multi bool, ttl time.Duration) ([]int, bool) {
 	sctx, stop := signalCtx()
 	defer stop()
 	ctx, quit := context.WithCancel(sctx)
@@ -224,12 +226,12 @@ func askBadge(c apiClient, session, agent, question string, choices []string, tt
 	h, err := c.Health(hctx)
 	cancel()
 	if err != nil || !badgeConnected(h) {
-		return 0, false
+		return nil, false
 	}
-	r, err := c.Ask(ctx, session, agent, os.Getenv("HERDR_PANE_ID"), question, choices, ttl)
+	r, err := c.AskMulti(ctx, session, agent, os.Getenv("HERDR_PANE_ID"), question, choices, multi, ttl)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "maple-badger hook:", err)
-		return 0, false
+		return nil, false
 	}
 	wctx, cancel := context.WithTimeout(ctx, ttl+approveGrace)
 	defer cancel()
@@ -240,9 +242,12 @@ func askBadge(c apiClient, session, agent, question string, choices []string, tt
 			defer cc()
 			_, _ = c.Cancel(cctx, r.ID, session)
 		}
-		return 0, false
+		return nil, false
 	}
-	return done.Answer.ChoiceIndex, true
+	if done.Answer.ChoiceIndexes != nil {
+		return done.Answer.ChoiceIndexes, true
+	}
+	return []int{done.Answer.ChoiceIndex}, true
 }
 
 // approveGrace lets the companion expire the prompt before the hook gives up.
@@ -250,7 +255,7 @@ var approveGrace = 5 * time.Second
 
 type apiClient interface {
 	Health(context.Context) (map[string]any, error)
-	Ask(ctx context.Context, sessionID, agent, pane, question string, choices []string, ttl time.Duration) (requests.Request, error)
+	AskMulti(ctx context.Context, sessionID, agent, pane, question string, choices []string, multi bool, ttl time.Duration) (requests.Request, error)
 	WaitDone(ctx context.Context, id string) (requests.Request, error)
 	Cancel(ctx context.Context, id, sessionID string) (requests.Request, error)
 	List(ctx context.Context, all bool) ([]requests.Request, error)

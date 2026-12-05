@@ -26,6 +26,29 @@ type AskQuestion struct {
 	Text    string
 	Options []string
 	Values  []any
+	// Multi lets the badge tick several options. Join, when set, sends them as
+	// one string (Claude: "A, B"); otherwise they go back as a list (Copilot).
+	Multi bool
+	Join  string
+}
+
+// Answer is the value to hand back for the picked options.
+func (q AskQuestion) Answer(picks []int) any {
+	if !q.Multi {
+		return q.Values[picks[0]]
+	}
+	if q.Join != "" {
+		parts := make([]string, len(picks))
+		for i, p := range picks {
+			parts[i] = fmt.Sprint(q.Values[p])
+		}
+		return strings.Join(parts, q.Join)
+	}
+	out := make([]any, len(picks))
+	for i, p := range picks {
+		out[i] = q.Values[p]
+	}
+	return out
 }
 
 // maxOptions leaves a badge button for "Answer at the computer".
@@ -60,9 +83,10 @@ func Questions(ev Event) []AskQuestion {
 func claudeQuestions(input json.RawMessage) []AskQuestion {
 	var in struct {
 		Questions []struct {
-			Question string `json:"question"`
-			Header   string `json:"header"`
-			Options  []struct {
+			Question    string `json:"question"`
+			Header      string `json:"header"`
+			MultiSelect bool   `json:"multiSelect"`
+			Options     []struct {
 				Label string `json:"label"`
 			} `json:"options"`
 		} `json:"questions"`
@@ -72,7 +96,10 @@ func claudeQuestions(input json.RawMessage) []AskQuestion {
 	}
 	var qs []AskQuestion
 	for _, q := range in.Questions {
-		aq := AskQuestion{Key: q.Question, Text: first(q.Question, q.Header)}
+		aq := AskQuestion{Key: q.Question, Text: first(q.Question, q.Header), Multi: q.MultiSelect}
+		if aq.Multi {
+			aq.Join = ", "
+		}
 		for _, o := range q.Options {
 			if o.Label != "" {
 				aq.Options = append(aq.Options, o.Label)
@@ -150,15 +177,12 @@ func copilotField(key string, raw json.RawMessage) (AskQuestion, bool) {
 			aq.Options, aq.Values = FreeTextOptions, FreeTextValues
 		}
 	case "array":
-		// The badge picks one; a multi-select answer is a one-item list.
+		// A multi-select: the badge ticks several and the answer is the list.
 		if f.Items == nil {
 			return aq, false
 		}
-		labels, values := options(*f.Items)
-		for i, v := range values {
-			values[i] = []any{v}
-		}
-		aq.Options, aq.Values = labels, values
+		aq.Options, aq.Values = options(*f.Items)
+		aq.Multi = true
 	}
 	return aq, answerable(aq)
 }

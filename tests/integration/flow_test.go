@@ -117,6 +117,39 @@ func TestAgentQuestionAnsweredOnBadge(t *testing.T) {
 	fb.next(t, "sync", func(m map[string]any) bool { return !withReq(m) })
 }
 
+func TestMultiSelectAnsweredOnBadge(t *testing.T) {
+	store := requests.NewStore(nil)
+	srv := httptest.NewServer((&api.Server{Store: store, Token: "tok"}).Handler())
+	defer srv.Close()
+	agent := &api.Client{BaseURL: srv.URL, Token: "tok"}
+
+	hostR, badgeW := io.Pipe()
+	badgeR, hostW := io.Pipe()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	go (&badge.Session{Store: store}).Run(ctx, duplex{hostR, hostW})
+	fb := &fakeBadge{in: bufio.NewScanner(badgeR), out: badgeW}
+	go func() { <-ctx.Done(); hostR.Close(); badgeR.Close() }()
+	fb.send(t, map[string]any{"t": "hello", "v": 1})
+
+	r, err := agent.AskMulti(ctx, "s1", "claude", "", "Which checks?", []string{"Lint", "Tests", "Build"}, true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wr := fb.next(t, "sync", withReq)["reqs"].([]any)[0].(map[string]any)
+	if wr["m"] != float64(1) {
+		t.Fatalf("badge was not told it is multi-select: %v", wr)
+	}
+	fb.send(t, map[string]any{"t": "ans", "id": r.ID, "v": 1, "s": "s1", "c": 0, "cs": []int{0, 2}})
+	if res := fb.next(t, "res", nil); res["ok"] != true {
+		t.Fatalf("answer rejected: %v", res)
+	}
+	got, err := agent.Get(ctx, r.ID)
+	if err != nil || got.Answer == nil || got.Answer.Choice != "Lint, Build" || len(got.Answer.ChoiceIndexes) != 2 {
+		t.Fatalf("answer = %+v, %v", got.Answer, err)
+	}
+}
+
 func TestNonProtocolBadgeOutputIgnored(t *testing.T) {
 	store := requests.NewStore(nil)
 	in := strings.NewReader("random print\r\n@B not-json\r\n")

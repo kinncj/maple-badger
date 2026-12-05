@@ -69,10 +69,15 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 }
 
 func (c *Client) Ask(ctx context.Context, sessionID, agent, pane, question string, choices []string, ttl time.Duration) (requests.Request, error) {
+	return c.AskMulti(ctx, sessionID, agent, pane, question, choices, false, ttl)
+}
+
+// AskMulti is Ask, with multi letting the answer pick several choices.
+func (c *Client) AskMulti(ctx context.Context, sessionID, agent, pane, question string, choices []string, multi bool, ttl time.Duration) (requests.Request, error) {
 	var out requests.Request
 	err := c.do(ctx, http.MethodPost, "/v1/requests", map[string]any{
 		"session_id": sessionID, "agent": agent, "herdr_pane": pane,
-		"question": question, "choices": choices, "ttl_seconds": int(ttl.Seconds()),
+		"question": question, "choices": choices, "multi": multi, "ttl_seconds": int(ttl.Seconds()),
 	}, &out)
 	return out, err
 }

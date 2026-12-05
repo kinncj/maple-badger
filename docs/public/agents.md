@@ -75,6 +75,10 @@ badge too, with **Answer at the computer** added.
 - **Claude Code** shows the question in the terminal and on the badge at once; whichever you answer first wins.
 - **Copilot CLI** gives the badge a 20-second head start, then shows its form in the terminal.
 
+When the question lets you pick several (Claude's multi-select, Copilot's list fields), the badge shows tick boxes:
+**SELECT** ticks or unticks the highlighted choice, and the **Send** row at the bottom sends every tick. The setup
+page works the same way: press the choices, then **Send**.
+
 A question that wants typed text (Copilot's free-text fields) gets three replies the badge can send: **Yes**, **No**
 and **Use your judgement**, which tells the agent to decide and carry on. Pick **Answer at the computer** to type
 your own. Questions that want a number, a date or another formatted value, or that have more than five options,

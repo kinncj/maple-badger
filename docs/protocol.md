@@ -14,11 +14,11 @@ and skips the loopback Host check. Settings, pairing, muting and the setup page 
 |---|---|---|
 | GET | `/healthz` | Liveness, no auth |
 | GET | `/v1/health` | `{ok, pending, badge:{transport, connected, device?}}`; `device` is the latest desk reading: `{battery, charging, dnd, light, backlight, mem_free_kb, at}` |
-| POST | `/v1/requests` | Create question `{session_id, agent, herdr_pane?, question, choices[2-6], ttl_seconds}` |
+| POST | `/v1/requests` | Create question `{session_id, agent, herdr_pane?, question, choices[2-6], multi?, ttl_seconds}`; `multi: true` lets the answer pick several |
 | GET | `/v1/requests` | Pending questions |
 | GET / PATCH | `/v1/requests/{id}` | Read / update (bumps version) |
 | GET | `/v1/requests/{id}/wait?timeout=0-120` | Long-poll until finished |
-| POST | `/v1/requests/{id}/answer` | `{session_id, version, choice_index, by}` |
+| POST | `/v1/requests/{id}/answer` | `{session_id, version, choice_index, by}`, or `choice_indexes: [..]` (one or more, no repeats; several only when `multi`). The answer then carries `choice_indexes` and `choice` joins the labels with `, ` |
 | POST | `/v1/requests/{id}/cancel` | Cancel |
 | POST / GET | `/v1/status` | Post / list agent statuses (hidden ones left out) |
 | GET | `/v1/muted` | `{muted:[{scope, label}], hidden, parked}`: muted scopes, statuses hidden now, and how many of those are snoozed or dismissed |
@@ -68,11 +68,15 @@ The four case LEDs are white, independently PWM-dimmed (no RGB; see badger/home 
 | An agent finished or a PR went green | one pass across the four lights | all |
 | Anything else | off | |
 
-Badge to host (prefixed `@B ` to separate from REPL noise; `c` is the choice index):
+A request with `"m":1` is multi-select: the badge shows tick boxes and a Send row. Missing `m` means one choice.
+
+Badge to host (prefixed `@B ` to separate from REPL noise; `c` is the choice index; a multi-select answer adds
+`cs`, every ticked index, and the companion uses `cs` when present):
 
 ```json
 @B {"t":"hello","v":1,"dnd":false,"bl":80,"b":64,"ch":false,"lx":220}
 @B {"t":"ans","id":"r1","v":1,"s":"herdr:w1:p2","c":0}
+@B {"t":"ans","id":"r2","v":1,"s":"claude:abc","c":0,"cs":[0,2]}
 @B {"t":"act","id":"9f2c41d0","a":"snooze"}
 @B {"t":"ping","mf":7482016,"dnd":false,"bl":80,"b":64,"ch":false,"lx":220}
 ```

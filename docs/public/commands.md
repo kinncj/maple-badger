@@ -49,7 +49,7 @@ See [Start at login](start-at-login.md).
 
 | Command | What it does |
 | --- | --- |
-| `maple-badger ask -q Q -c A -c B` | Ask a question with 2 to 6 choices and wait for the answer |
+| `maple-badger ask -q Q -c A -c B` | Ask a question with 2 to 6 choices and wait for the answer. Add `--multi` to allow several picks; they print as `A, B` |
 | `maple-badger status --state S --text T` | Post a status: `working`, `blocked`, `idle` or `done` |
 | `maple-badger list` | Waiting questions; `--all` includes finished ones |
 | `maple-badger answer ID N` | Answer question `ID` with choice `N` (from 0) |

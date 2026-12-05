@@ -111,6 +111,7 @@ type createBody struct {
 	HerdrPane  string   `json:"herdr_pane"`
 	Question   string   `json:"question"`
 	Choices    []string `json:"choices"`
+	Multi      bool     `json:"multi"`
 	TTLSeconds int      `json:"ttl_seconds"`
 }
 
@@ -121,7 +122,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	}
 	req, err := s.Store.Create(requests.NewRequest{
 		SessionID: b.SessionID, Agent: b.Agent, HerdrPane: b.HerdrPane,
-		Question: b.Question, Choices: b.Choices, TTL: time.Duration(b.TTLSeconds) * time.Second,
+		Question: b.Question, Choices: b.Choices, Multi: b.Multi, TTL: time.Duration(b.TTLSeconds) * time.Second,
 	})
 	if err != nil {
 		storeErr(w, err, req)
@@ -183,10 +184,11 @@ func (s *Server) wait(w http.ResponseWriter, r *http.Request) {
 }
 
 type answerBody struct {
-	SessionID   string `json:"session_id"`
-	Version     int    `json:"version"`
-	ChoiceIndex *int   `json:"choice_index"`
-	By          string `json:"by"`
+	SessionID     string `json:"session_id"`
+	Version       int    `json:"version"`
+	ChoiceIndex   *int   `json:"choice_index"`
+	ChoiceIndexes []int  `json:"choice_indexes"`
+	By            string `json:"by"`
 }
 
 func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
@@ -194,15 +196,19 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &b) {
 		return
 	}
-	if b.ChoiceIndex == nil || b.Version == 0 {
-		writeErr(w, http.StatusBadRequest, "bad_request", "version and choice_index are required")
+	if (b.ChoiceIndex == nil && b.ChoiceIndexes == nil) || b.Version == 0 {
+		writeErr(w, http.StatusBadRequest, "bad_request", "version and choice_index (or choice_indexes) are required")
 		return
+	}
+	picks := b.ChoiceIndexes
+	if picks == nil {
+		picks = []int{*b.ChoiceIndex}
 	}
 	by := b.By
 	if by == "" {
 		by = "api"
 	}
-	req, err := s.Store.Answer(r.PathValue("id"), b.Version, b.SessionID, *b.ChoiceIndex, by)
+	req, err := s.Store.AnswerMany(r.PathValue("id"), b.Version, b.SessionID, picks, by)
 	if err != nil {
 		storeErr(w, err, req)
 		return

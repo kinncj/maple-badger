@@ -16,6 +16,7 @@ type fakeAPI struct {
 	answer       *requests.Answer
 	state        requests.State
 	asked        bool
+	multi        bool
 	cancelled    bool
 	cancelledIDs []string
 	pending      []requests.Request
@@ -25,8 +26,8 @@ func (f *fakeAPI) Health(context.Context) (map[string]any, error) {
 	return map[string]any{"badge": map[string]any{"connected": f.connected}}, nil
 }
 
-func (f *fakeAPI) Ask(context.Context, string, string, string, string, []string, time.Duration) (requests.Request, error) {
-	f.asked = true
+func (f *fakeAPI) AskMulti(_ context.Context, _, _, _, _ string, _ []string, multi bool, _ time.Duration) (requests.Request, error) {
+	f.asked, f.multi = true, multi
 	return requests.Request{ID: "r1"}, nil
 }
 
@@ -176,5 +177,49 @@ func TestCopilotFreeTextGetsCannedReplies(t *testing.T) {
 	api := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: len(hooks.FreeTextOptions)}}
 	if _, ok := answerQuestions(api, ev, "s", "a", time.Minute); ok {
 		t.Fatal("answer at the computer was treated as an answer")
+	}
+}
+
+func TestMultiSelectTicksSeveral(t *testing.T) {
+	claude, _ := json.Marshal(map[string]any{
+		"hook_event_name": "PermissionRequest", "session_id": "s1", "tool_name": "AskUserQuestion",
+		"tool_input": map[string]any{"questions": []any{map[string]any{
+			"question": "Which checks?", "header": "Checks", "multiSelect": true,
+			"options": []any{map[string]any{"label": "Lint"}, map[string]any{"label": "Tests"}, map[string]any{"label": "Build"}},
+		}}},
+	})
+	arr := `{"message":"m","requestedSchema":{"properties":{"os":{"type":"array","title":"Which systems?","items":{"enum":["linux","darwin","windows"]}}}}}`
+	copilot, _ := json.Marshal(map[string]any{"sessionId": "s1", "toolName": "ask_user", "toolArgs": arr})
+	cases := []struct {
+		from string
+		body []byte
+		key  string
+		want string
+	}{
+		{"claude", claude, "Which checks?", `"Lint, Build"`},
+		{"copilot", copilot, "os", `["linux","windows"]`},
+	}
+	for _, c := range cases {
+		event := ""
+		if c.from == "copilot" {
+			event = "preToolUse"
+		}
+		ev, err := hooks.Parse(c.from, event, c.body)
+		if err != nil || !hooks.IsQuestion(ev) {
+			t.Fatalf("%s: not a question: %v", c.from, err)
+		}
+		api := &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: 0, ChoiceIndexes: []int{0, 2}}}
+		answers, ok := answerQuestions(api, ev, "s", "a", time.Minute)
+		if !ok || !api.multi {
+			t.Fatalf("%s: ok=%v multi=%v", c.from, ok, api.multi)
+		}
+		if got, _ := json.Marshal(answers[c.key]); string(got) != c.want {
+			t.Fatalf("%s: answer %s, want %s", c.from, got, c.want)
+		}
+		// Ticking "Answer at the computer" (index 3) hands it back to the terminal.
+		api = &fakeAPI{connected: true, state: requests.Answered, answer: &requests.Answer{ChoiceIndex: 0, ChoiceIndexes: []int{0, 3}}}
+		if _, ok := answerQuestions(api, ev, "s", "a", time.Minute); ok {
+			t.Fatalf("%s: answer at the computer was treated as an answer", c.from)
+		}
 	}
 }

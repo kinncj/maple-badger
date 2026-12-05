@@ -132,3 +132,21 @@ func TestConfiguredDefaultTTL(t *testing.T) {
 		t.Fatalf("ttl %v", got)
 	}
 }
+
+func TestAnswerManyNeedsMulti(t *testing.T) {
+	s := NewStore(nil)
+	one, _ := s.Create(NewRequest{SessionID: "a", Question: "Q?", Choices: []string{"A", "B", "C"}})
+	if _, err := s.AnswerMany(one.ID, 1, "a", []int{0, 1}, "t"); err != ErrInvalidChoice {
+		t.Fatalf("two picks on a single-choice request: %v", err)
+	}
+	multi, _ := s.Create(NewRequest{SessionID: "b", Question: "Q?", Choices: []string{"A", "B", "C"}, Multi: true})
+	for _, bad := range [][]int{{}, {0, 0}, {3}, {-1}} {
+		if _, err := s.AnswerMany(multi.ID, 1, "b", bad, "t"); err != ErrInvalidChoice {
+			t.Fatalf("%v: %v", bad, err)
+		}
+	}
+	r, err := s.AnswerMany(multi.ID, 1, "b", []int{2, 0}, "t")
+	if err != nil || r.Answer.Choice != "C, A" || r.Answer.ChoiceIndex != 2 || len(r.Answer.ChoiceIndexes) != 2 {
+		t.Fatalf("answer = %+v, %v", r.Answer, err)
+	}
+}
