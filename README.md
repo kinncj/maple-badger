@@ -144,7 +144,7 @@ That edits a system file, so badger does not do it for you.
 | Harness hooks (`maple-badger hook`, `maple-badger hooks install`) | Working; Claude Code and Copilot CLI verified live, including questions answered on the badge |
 | Wi-Fi and BLE transports, pairing, desk sensing | Working, verified on hardware |
 | Setup page, uninstall (`maple-badger uninstall`) | Working |
-| Run at login (launchd / systemd) | Documented by hand (docs/public/start-at-login.md); `core/service` not yet exposed in the CLI |
+| Run at login (`maple-badger service install`: launchd / systemd user unit) | Working; tested with a recorded service manager, not yet on a real login |
 | Tailscale: agents on other machines (`--tailnet`, off by default) | Working in tests; live tailnet check pending |
 | GitHub mirror (review requests, your PRs' checks; `--github`, off by default) | Working |
 | Item actions on the badge (open on computer, snooze, dismiss, mute, unmute, show again; saved across restarts) | Working; dismiss and mute verified on hardware |

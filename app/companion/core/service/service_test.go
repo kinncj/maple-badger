@@ -102,11 +102,30 @@ func TestLinuxInstallEnablesUserUnit(t *testing.T) {
 	if err := m.Install(DefaultSpec("/usr/bin/maple-badger", func(string) string { return "" })); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"systemctl --user daemon-reload", "systemctl --user enable --now " + Unit}
+	want := []string{"systemctl --user daemon-reload", "systemctl --user enable " + Unit, "systemctl --user restart " + Unit}
 	if strings.Join(r.calls, ";") != strings.Join(want, ";") {
 		t.Fatalf("calls %q, want %q", r.calls, want)
 	}
 	if st, _ := m.Status(); !st.Running || st.PID != 77 {
 		t.Fatalf("status = %+v", st)
+	}
+}
+
+func TestRestartUsesTheServiceManager(t *testing.T) {
+	for goos, want := range map[string]string{
+		"darwin": "launchctl kickstart -k gui/501/" + Label,
+		"linux":  "systemctl --user restart " + Unit,
+	} {
+		r := &recorder{out: map[string]string{}}
+		m := &Manager{GOOS: goos, Home: t.TempDir(), UID: 501, Run: r.run}
+		if err := m.Restart(); err != nil {
+			t.Fatal(goos, err)
+		}
+		if strings.Join(r.calls, ";") != want {
+			t.Fatalf("%s: calls %q, want %q", goos, r.calls, want)
+		}
+	}
+	if err := (&Manager{GOOS: "windows"}).Restart(); err != ErrUnsupported {
+		t.Fatalf("windows: %v", err)
 	}
 }

@@ -123,5 +123,6 @@ fi
 say ""
 say "Next:"
 say "  maple-badger serve           # start the companion and open the setup page"
+say "  maple-badger service install # or: start it now and at every login"
 say "  maple-badger hooks install   # connect your coding agents"
-say "If maple-badger serve is already running, restart it to use the new version."
+say "If maple-badger serve is already running, restart it to use the new version (maple-badger service restart for the login service)."

@@ -9,6 +9,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/kinncj/maple-badger/app/companion/core/config"
 	"github.com/kinncj/maple-badger/app/companion/core/hooks"
@@ -27,7 +28,13 @@ func uninstall(args []string, in io.Reader, out io.Writer) error {
 	addr := fs.String("addr", config.DefaultAddr, "companion address, to check it is stopped")
 	_ = fs.Parse(args)
 
-	if listening(*addr) && !*dry {
+	svc, _ := service.New(runtime.GOOS)
+	var svcState service.State
+	if svc != nil {
+		svcState, _ = svc.Status()
+	}
+	// The login service is stopped below; a companion started by hand must be stopped first.
+	if listening(*addr) && !*dry && !svcState.Running {
 		return fmt.Errorf("the companion is running on %s; stop `maple-badger serve` first (it would recreate its files)", *addr)
 	}
 	home, err := os.UserHomeDir()
@@ -40,6 +47,9 @@ func uninstall(args []string, in io.Reader, out io.Writer) error {
 	}
 
 	var plan []string
+	if svcState.Installed {
+		plan = append(plan, "the login service at "+svcState.Path+" (stopped first)")
+	}
 	var targets []hooks.Target
 	if !*keepHooks {
 		targets = hooks.Targets(home)
@@ -74,6 +84,17 @@ func uninstall(args []string, in io.Reader, out io.Writer) error {
 		return errors.New("cancelled")
 	}
 
+	if svcState.Installed {
+		if err := svc.Uninstall(); err != nil {
+			return fmt.Errorf("login service: %w", err)
+		}
+		fmt.Fprintf(out, "%-9s %-9s %s\n", "service", "removed", svcState.Path)
+		// It may have been running: wait for the port to close so it can't recreate the data folder.
+		if !waitFor(5*time.Second, func() bool { return !listening(*addr) }) {
+			return fmt.Errorf("the companion is still running on %s after stopping the login service; stop it and run this again", *addr)
+		}
+	}
+
 	failed := 0
 	if targets != nil {
 		for _, r := range hooks.Uninstall(targets, false) {
@@ -104,7 +125,7 @@ func leftovers(out io.Writer) {
 	if m, err := service.New(runtime.GOOS); err == nil {
 		if p, err := m.Path(); err == nil {
 			if _, err := os.Stat(p); err == nil {
-				notes = append(notes, "A login service is installed at "+p+"; unload it and delete the file.")
+				notes = append(notes, "A login service is still installed at "+p+"; run `maple-badger service uninstall`.")
 			}
 		}
 	}

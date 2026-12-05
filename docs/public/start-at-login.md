@@ -7,14 +7,54 @@ that's a launchd agent; on Linux, a systemd user service. Both run as you, not a
 
 ## In plain words
 
-- **Copy, paste, done.** Each section below writes one small file and loads it. Run it from the terminal where
-  `maple-badger` and your tools (`herdr`, `gh`) are on your `PATH`.
-- **It runs `maple-badger serve`** with your saved settings and without opening a browser. Open the setup page with
-  `maple-badger ui` whenever you want it.
+- **One command:** `maple-badger service install`. It starts the companion now and at every login.
+- **Run it from your usual terminal.** The service keeps that terminal's `PATH`, so it finds `herdr` and `gh` the
+  same way.
 - **Stop any `maple-badger serve` you started by hand first**; two companions can't share the port.
-- **After an update, restart the service** so it runs the new version.
+- **After an update, run `maple-badger service restart`** so it runs the new version.
 
-## macOS
+## The command
+
+```sh
+maple-badger service install     # write the service, start it now and at every login
+maple-badger service status      # is it installed and running? where is its log?
+maple-badger service restart     # after updating maple-badger
+maple-badger service uninstall   # stop it and remove it
+```
+
+`maple-badger service install --dry-run` prints the file it would write and changes nothing. Running `install`
+again rewrites the file and restarts the service, which is how to pick up a new `PATH` or a moved binary.
+
+The service runs `maple-badger serve --open=false` with your saved settings, and the service manager restarts it if
+it crashes. Open the setup page with `maple-badger ui` whenever you want it.
+
+| | macOS | Linux |
+| --- | --- | --- |
+| The file | `~/Library/LaunchAgents/io.github.kinncj.maple-badger.plist` | `~/.config/systemd/user/badger.service` |
+| The log | `~/Library/Logs/badger/serve.log` | `journalctl --user -u badger` |
+
+The service copies these variables from the terminal you install it from, when they are set: `PATH`,
+`BADGER_HOME`, `XDG_CONFIG_HOME`, `HERDR_SOCKET` and `GH_HOST`.
+
+> [!NOTE]
+> On macOS, you may see "Background item added" for `maple-badger`: that's this agent, listed under
+> **System Settings > General > Login Items & Extensions**. Bluetooth keeps working: the companion still starts its
+> helper as *Badger.app*, which holds the Bluetooth permission.
+
+On Linux, the udev rule from [Install](install.md#linux-usb-access) is still needed for USB: the service runs as
+you, with your permissions.
+
+> [!TIP]
+> A Linux user service runs while you're logged in. To keep the companion running when you're not (a desk machine
+> you reach over SSH, say), run `sudo loginctl enable-linger "$USER"` once.
+
+`maple-badger uninstall` removes the service too, along with your hooks and data.
+
+## By hand
+
+The command writes the same files as the steps below, so use these only if you want to adjust the file yourself.
+
+### macOS
 
 This writes a launchd agent to `~/Library/LaunchAgents/io.github.kinncj.maple-badger.plist` and loads it:
 
@@ -53,12 +93,7 @@ It starts now and at every login, and launchd restarts it if it crashes.
 | Stop it until next login | `launchctl bootout gui/$(id -u)/io.github.kinncj.maple-badger` |
 | Remove it | the line above, then `rm ~/Library/LaunchAgents/io.github.kinncj.maple-badger.plist` |
 
-> [!NOTE]
-> macOS may show "Background item added" for `maple-badger`; that's this agent, and it is listed under
-> **System Settings > General > Login Items & Extensions**. Bluetooth keeps working: the companion still starts its
-> helper as *Badger.app*, which holds the Bluetooth permission.
-
-## Linux
+### Linux
 
 This writes a systemd user service to `~/.config/systemd/user/badger.service` and enables it:
 
@@ -68,7 +103,7 @@ mkdir -p ~/.config/systemd/user
 cat > ~/.config/systemd/user/badger.service <<UNIT
 [Unit]
 Description=maple-badger badge companion
-Documentation=https://kinncj.github.io/maple-badger/
+Documentation=https://kinncj.github.io/maple-badger/docs/start-at-login.html
 After=network.target
 
 [Service]
@@ -94,21 +129,3 @@ It starts now and at every login, and systemd restarts it if it fails.
 | Restart it (after an update) | `systemctl --user restart badger` |
 | Stop it until next login | `systemctl --user stop badger` |
 | Remove it | `systemctl --user disable --now badger`, then `rm ~/.config/systemd/user/badger.service` |
-
-For USB, the udev rule from [Install](install.md#linux-usb-access) is still needed: the service runs as you, with
-your permissions.
-
-> [!TIP]
-> A user service runs while you're logged in. To keep the companion running when you're not (on a desk machine
-> you reach over SSH, say), run `sudo loginctl enable-linger "$USER"` once.
-
-## Good to know
-
-- **Settings** come from the setup page, as always; the service passes no flags besides `--open=false`. Change
-  something on the setup page and it applies right away.
-- **`PATH` is fixed when you write the file.** If you later install `herdr` or `gh` somewhere new, run the commands
-  again to rewrite it.
-- **A different state folder** (`BADGER_HOME`): add it next to `PATH`, as another key in the plist's
-  `EnvironmentVariables` or another `Environment=` line in the unit.
-- **Uninstalling** with `maple-badger uninstall` doesn't remove the service. Remove it first, as above.
-- A `maple-badger service install` command that writes these same files is planned.

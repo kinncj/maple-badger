@@ -33,6 +33,18 @@ Flags override the saved [settings](settings.md) for that run and are not saved.
 | `--open` | `false` | Open the setup page when it starts |
 | `-v` | | Debug logging |
 
+### Start at login
+
+| Command | What it does |
+| --- | --- |
+| `maple-badger service install` | Start the companion now and at every login (launchd on macOS, a systemd user service on Linux). `--dry-run` prints the file instead |
+| `maple-badger service status` | Whether it is installed and running, and where its log is; `--json` for scripts |
+| `maple-badger service restart` | Restart it, after updating `maple-badger` |
+| `maple-badger service uninstall` | Stop it and remove it |
+| `maple-badger service udev` | Print the Linux udev rule for the badge's USB port |
+
+See [Start at login](start-at-login.md).
+
 ## Ask and report
 
 | Command | What it does |
@@ -81,7 +93,7 @@ Harness names: `claude`, `copilot`, `codex`, `kiro`, `maple`, `gemini`, `opencod
 
 | Command | What it does |
 | --- | --- |
-| `maple-badger uninstall` | Remove hooks from every harness and the data in `~/.config/badger`. Stop `serve` first |
+| `maple-badger uninstall` | Remove the login service, the hooks in every harness and the data in `~/.config/badger`. Stop a `serve` you started by hand first |
 
 `--dry-run` shows what would go, `--yes` skips the question, `--keep-hooks` and `--keep-data` narrow it.
 

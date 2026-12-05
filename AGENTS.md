@@ -34,7 +34,7 @@ Go packages under `app/companion/core/` (each has a `// Package` doc comment; re
 - `herdr`, `rex`, `github`: read-only mirrors that turn external agents and PRs into statuses.
 - `hooks`: Claude Code / Copilot CLI hook events into statuses and questions.
 - `config`: state dir, token, settings, badges, mutes/parked items.
-- `service`: launchd/systemd login service (code exists; not yet exposed in the CLI).
+- `service`: launchd/systemd login service, behind `maple-badger service`.
 - `install`, `tailnet`: skill install; Tailscale address discovery.
 
 ## Commands
@@ -133,8 +133,7 @@ make run-headless     # API only, no badge
 
 ## Open work
 
-- Start at login: expose `core/service` as `maple-badger service install|uninstall|status` and a setup-page
-  switch (the user deferred this).
+- Start at login: `maple-badger service install|uninstall|restart|status` exists; a setup-page switch does not yet.
 - Packaging: signed and notarized macOS build (today unsigned; see `infra/README.md`).
 - Tailscale agents: verify on a real tailnet (needs a second machine).
 - Badge menu icon: `icon.png` is installed, but the stock menu ignores it until patched with

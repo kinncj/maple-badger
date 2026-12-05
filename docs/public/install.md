@@ -24,7 +24,8 @@ The script:
 3. puts `maple-badger` and `maple-badger-ble` in `~/.local/bin`;
 4. on Linux, also copies the badge's udev rule to `~/.local/share/maple-badger/`.
 
-It never uses `sudo` and does not install a login service; [Start at login](start-at-login.md) shows how. If `~/.local/bin` is not on your `PATH`, it tells you
+It never uses `sudo` and does not install a login service; `maple-badger service install` does that
+([Start at login](start-at-login.md)). If `~/.local/bin` is not on your `PATH`, it tells you
 the line to add.
 
 | Option | Environment variable | Default |
@@ -69,7 +70,7 @@ make install          # builds and copies both programs to ~/.local/bin
 ## Update
 
 Run the install script again. If `maple-badger serve` is running, restart it (for the [login service](start-at-login.md),
-that is one command) to use the new version, and use
+`maple-badger service restart`) to use the new version, and use
 **Install on badge** on the setup page if the release notes mention the badge app.
 
 ## Coming from an older version called `badger`
@@ -91,7 +92,7 @@ Stop `maple-badger serve`, then:
 
 ```sh
 maple-badger uninstall --dry-run    # see what would be removed
-maple-badger uninstall              # remove hooks from every agent and ~/.config/badger; asks first
+maple-badger uninstall              # remove the login service, the hooks and ~/.config/badger; asks first
 rm -f ~/.local/bin/maple-badger ~/.local/bin/maple-badger-ble
 ```
 

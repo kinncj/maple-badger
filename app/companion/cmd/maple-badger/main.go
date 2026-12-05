@@ -58,8 +58,10 @@ Usage:
   maple-badger badge   [install]          show pairing state, or put Maple Badger in the badge menu (USB)
   maple-badger pair    [--ble] [--wifi] [--wifi-ssid NAME]   key the USB badge for wireless use
   maple-badger unpair  [--id ID]          forget a badge (the USB one by default)
+  maple-badger service install [--dry-run] | uninstall | restart | status [--json]
+                                          start the companion at login (launchd on macOS, systemd user unit on Linux)
   maple-badger uninstall [--dry-run] [--yes] [--keep-hooks] [--keep-data]
-                                          remove badger's hooks and local data (stop serve first)
+                                          remove the login service, badger's hooks and local data (stop serve first)
   maple-badger health
   maple-badger version
 
@@ -108,6 +110,8 @@ func main() {
 		err = pair(os.Args[2:])
 	case "unpair":
 		err = unpair(os.Args[2:])
+	case "service":
+		err = serviceCmd(os.Args[2:], os.Stdout)
 	case "uninstall":
 		err = uninstall(os.Args[2:], os.Stdin, os.Stdout)
 	case "version", "--version":

@@ -213,7 +213,22 @@ func (m *Manager) Install(s Spec) error {
 	if err := m.must("systemctl", "--user", "daemon-reload"); err != nil {
 		return err
 	}
-	return m.must("systemctl", "--user", "enable", "--now", Unit)
+	if err := m.must("systemctl", "--user", "enable", Unit); err != nil {
+		return err
+	}
+	// restart, not start: a reinstall must pick up the new definition and binary.
+	return m.must("systemctl", "--user", "restart", Unit)
+}
+
+// Restart restarts a running service, or starts a stopped one, so it runs the current binary.
+func (m *Manager) Restart() error {
+	if _, err := m.Path(); err != nil {
+		return err
+	}
+	if m.GOOS == "darwin" {
+		return m.must("launchctl", "kickstart", "-k", m.target()+"/"+Label)
+	}
+	return m.must("systemctl", "--user", "restart", Unit)
 }
 
 // Uninstall stops the service and removes its definition. Missing is not an error.
