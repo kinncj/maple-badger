@@ -52,7 +52,7 @@ See [Start at login](start-at-login.md).
 | `maple-badger ask -q Q -c A -c B` | Ask a question with 2 to 6 choices and wait for the answer. Add `--multi` to allow several picks (they print as `A, B`), and `--text` to also accept a typed answer from the setup page |
 | `maple-badger status --state S --text T` | Post a status: `working`, `blocked`, `idle` or `done` |
 | `maple-badger list` | Waiting questions; `--all` includes finished ones |
-| `maple-badger answer ID N` | Answer question `ID` with choice `N` (from 0) |
+| `maple-badger answer ID N` | Answer question `ID` with choice `N` (from 0). `ID 0,2` ticks several on a multi-select question; `ID --text "..."` types an answer to a free-text one |
 | `maple-badger cancel ID` | Withdraw a question |
 
 `ask` and `status` take `--agent NAME` (the label on the badge) and `--session ID`. The session defaults to

@@ -36,6 +36,14 @@ func (l *links) Link() (string, bool) {
 	return "none", false
 }
 
+// Problem is why the USB badge isn't connected, if known.
+func (l *links) Problem() string {
+	if p, ok := l.usb.(api.LinkProblem); ok {
+		return p.Problem()
+	}
+	return ""
+}
+
 // Device returns the desk reading of the badge Link reports, in the same order.
 func (l *links) Device() (badge.Device, bool) {
 	if d, ok := l.usb.(api.DeviceState); ok {

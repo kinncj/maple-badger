@@ -26,6 +26,18 @@ The badge has never been paired for wireless use, or its pairing was cleared. Pl
 The companion is watching for a badge on USB. That's expected while the badge is on Bluetooth or Wi-Fi, or
 unplugged; it is logged once. When you plug a badge in, it is picked up within two seconds.
 
+## "Badge port blocked", or `no_access`
+
+The badge is plugged in, but Linux won't let you open its serial port. The setup page shows **Badge port blocked**,
+and `maple-badger pair` or `badge install` fail with `no_access`. Add the udev rule, then unplug and plug the badge
+in:
+
+```sh
+sudo cp ~/.local/share/maple-badger/70-badger-badge.rules /etc/udev/rules.d/   # left there by the installer
+# or: maple-badger service udev | sudo tee /etc/udev/rules.d/70-badger-badge.rules
+sudo udevadm control --reload && sudo udevadm trigger
+```
+
 ## The companion can't find the badge on USB
 
 - **Linux:** add the udev rule (see [Install](install.md#linux-usb-access)), then unplug and plug in again.

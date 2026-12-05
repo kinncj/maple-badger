@@ -104,6 +104,9 @@ function renderHealth() {
   } else if (b.connected) {
     setConn("ok", "Badge connected");
     g = ["ok", "Connected", "USB · " + (state.view.running_port === "auto" ? "auto-detected" : state.view.running_port)];
+  } else if (b.problem) {
+    setConn("off", "Badge port blocked");
+    g = ["off", "Can't open the USB port", "on Linux, add the udev rule (Help: Troubleshooting), then replug"];
   } else {
     setConn("warn", "Looking for badge");
     g = ["warn", "Not found yet", "plug it in with a data cable"];

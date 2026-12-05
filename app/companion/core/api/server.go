@@ -29,6 +29,11 @@ type DeviceState interface {
 	Device() (badge.Device, bool)
 }
 
+// LinkProblem explains why the badge isn't connected, when there is a known reason.
+type LinkProblem interface {
+	Problem() string
+}
+
 type Server struct {
 	Store *requests.Store
 	Token string
@@ -268,6 +273,11 @@ func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 		if ds, ok := s.Link.(DeviceState); ok {
 			if d, ok := ds.Device(); ok {
 				b["device"] = d
+			}
+		}
+		if lp, ok := s.Link.(LinkProblem); ok && !c {
+			if p := lp.Problem(); p != "" {
+				b["problem"] = p
 			}
 		}
 		out["badge"] = b

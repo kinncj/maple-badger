@@ -122,6 +122,14 @@ func (c *Client) Answer(ctx context.Context, id, sessionID string, version, choi
 	}, &out)
 }
 
+// AnswerMany answers a multi-select question with several choice indexes.
+func (c *Client) AnswerMany(ctx context.Context, id, sessionID string, version int, choices []int, by string) (requests.Request, error) {
+	var out requests.Request
+	return out, c.do(ctx, http.MethodPost, "/v1/requests/"+id+"/answer", map[string]any{
+		"session_id": sessionID, "version": version, "choice_indexes": choices, "by": by,
+	}, &out)
+}
+
 // AnswerText answers a free-text question with typed text.
 func (c *Client) AnswerText(ctx context.Context, id, sessionID string, version int, text, by string) (requests.Request, error) {
 	var out requests.Request

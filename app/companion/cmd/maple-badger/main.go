@@ -53,7 +53,7 @@ Usage:
   maple-badger hooks install [--for HARNESS ...] [--gate] [--dry-run]   add badger's hooks to every detected harness (safe to re-run)
   maple-badger hooks uninstall [--for HARNESS ...] [--dry-run]           remove badger's hooks, keep everything else
   maple-badger list    [--all]
-  maple-badger answer  ID CHOICE_INDEX [--version N] [--session ID]
+  maple-badger answer  ID CHOICE_INDEX[,INDEX...] | ID --text TEXT  [--version N] [--session ID]
   maple-badger cancel  ID [--session ID]
   maple-badger badge   [install]          show pairing state, or put Maple Badger in the badge menu (USB)
   maple-badger pair    [--ble] [--wifi] [--wifi-ssid NAME]   key the USB badge for wireless use
@@ -119,6 +119,7 @@ func main() {
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 	default:
+		fmt.Fprintf(os.Stderr, "maple-badger: unknown command %q\n\n", os.Args[1])
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(1)
 	}
@@ -463,17 +464,32 @@ func positional(fs *flag.FlagSet, args []string, n int) ([]string, error) {
 	return args[:n], nil
 }
 
+// answer: ID CHOICE (an index, or several as 0,2 on a multi-select question), or ID --text TEXT.
 func answer(args []string) error {
 	fs := flag.NewFlagSet("answer", flag.ExitOnError)
 	ver := fs.Int("version", 0, "request version (default: current)")
 	session := fs.String("session", "", "session identity (default: the request's)")
-	pos, err := positional(fs, args, 2)
-	if err != nil {
+	text := fs.String("text", "", "a typed answer, for a question asked with free text")
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		return errors.New("usage: maple-badger answer ID CHOICE_INDEX[,INDEX...] | ID --text TEXT")
+	}
+	id, rest := args[0], args[1:]
+	var picks []int
+	if len(rest) > 0 && !strings.HasPrefix(rest[0], "-") {
+		for _, p := range strings.Split(rest[0], ",") {
+			n, err := strconv.Atoi(strings.TrimSpace(p))
+			if err != nil {
+				return fmt.Errorf("choice %q is not a number", p)
+			}
+			picks = append(picks, n)
+		}
+		rest = rest[1:]
+	}
+	if err := fs.Parse(rest); err != nil {
 		return err
 	}
-	idx, err := strconv.Atoi(pos[1])
-	if err != nil {
-		return err
+	if (len(picks) == 0) == (*text == "") {
+		return errors.New("give a choice index or --text, not both")
 	}
 	c, err := client()
 	if err != nil {
@@ -481,7 +497,7 @@ func answer(args []string) error {
 	}
 	ctx := context.Background()
 	if *ver == 0 || *session == "" {
-		r, err := c.Get(ctx, pos[0])
+		r, err := c.Get(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -492,7 +508,15 @@ func answer(args []string) error {
 			*session = r.SessionID
 		}
 	}
-	r, err := c.Answer(ctx, pos[0], *session, *ver, idx, "cli")
+	var r requests.Request
+	switch {
+	case *text != "":
+		r, err = c.AnswerText(ctx, id, *session, *ver, *text, "cli")
+	case len(picks) > 1:
+		r, err = c.AnswerMany(ctx, id, *session, *ver, picks, "cli")
+	default:
+		r, err = c.Answer(ctx, id, *session, *ver, picks[0], "cli")
+	}
 	if err != nil {
 		return err
 	}

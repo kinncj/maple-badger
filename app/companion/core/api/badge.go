@@ -36,6 +36,8 @@ func (s *Server) badgeSetup(w http.ResponseWriter) bool {
 
 func badgeErr(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, badge.ErrNoAccess):
+		writeErr(w, http.StatusConflict, "no_access", "the badge is on USB, but the companion may not open its port: "+badge.NoAccessFix)
 	case errors.Is(err, badge.ErrNoUSB):
 		writeErr(w, http.StatusConflict, "no_usb", "connect the badge over USB and start `maple-badger serve` with a badge port")
 	case errors.Is(err, pairing.ErrNoTransport), errors.Is(err, pairing.ErrNoNetwork), errors.Is(err, pairing.ErrNoHosts):

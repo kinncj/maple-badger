@@ -106,7 +106,8 @@ type USB struct {
 	desk      *Device // latest desk reading; nil until the app reports one
 	jobsOnce  sync.Once
 	jobs      chan usbJob
-	info      *Info // cached ReadInfo result; reading it interrupts the badge app
+	info      *Info  // cached ReadInfo result; reading it interrupts the badge app
+	denied    string // port this user may not open, while that lasts
 }
 
 // ErrNoUSB means no badge app session is running on USB to take a job.
@@ -149,6 +150,12 @@ func (u *USB) submit(ctx context.Context, j usbJob) (string, error) {
 		u.setInfo(nil)
 		defer u.setInfo(nil)
 	}
+	u.mu.Lock()
+	denied := u.denied
+	u.mu.Unlock()
+	if denied != "" {
+		return "", fmt.Errorf("%w: %s", ErrNoAccess, denied)
+	}
 	j.done = make(chan jobResult, 1)
 	wait := time.NewTimer(5 * time.Second)
 	defer wait.Stop()
@@ -165,6 +172,25 @@ func (u *USB) submit(ctx context.Context, j usbJob) (string, error) {
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
+}
+
+// NoAccessFix is how to let this user open the badge's port.
+const NoAccessFix = "on Linux, install the udev rule (`maple-badger service udev | sudo tee /etc/udev/rules.d/70-badger-badge.rules`, then `sudo udevadm control --reload && sudo udevadm trigger`) and replug the badge"
+
+// Problem explains why a badge on USB isn't connected, or is empty.
+func (u *USB) Problem() string {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.denied == "" || u.connected {
+		return ""
+	}
+	return "the badge is on USB (" + u.denied + "), but this user may not open it: " + NoAccessFix
+}
+
+func (u *USB) setDenied(port string) {
+	u.mu.Lock()
+	u.denied = port
+	u.mu.Unlock()
 }
 
 func (u *USB) Link() (string, bool) {
@@ -234,6 +260,7 @@ func (u *USB) Run(ctx context.Context) {
 			return
 		}
 		if errors.Is(err, ErrNoPort) {
+			u.setDenied("")
 			if !waiting {
 				u.Log.Info("no badge on USB; watching for one (Bluetooth and Wi-Fi badges still connect)")
 				waiting = true
@@ -246,6 +273,7 @@ func (u *USB) Run(ctx context.Context) {
 		}
 		waiting = false
 		if errors.Is(err, ErrNoAccess) {
+			u.setDenied(strings.TrimPrefix(err.Error(), ErrNoAccess.Error()+": "))
 			if !denied {
 				u.Log.Warn("badge on USB, but this user may not open it", "err", err,
 					"fix", "Linux: install the udev rule (maple-badger service udev), then unplug and plug the badge in")
@@ -259,6 +287,7 @@ func (u *USB) Run(ctx context.Context) {
 			continue
 		}
 		denied = false
+		u.setDenied("")
 		if errors.Is(err, errDetached) {
 			u.Log.Info("badge left USB serial for a job; waiting for it to return")
 			select {

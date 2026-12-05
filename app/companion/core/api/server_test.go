@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -177,5 +178,25 @@ func TestTypedAnswer(t *testing.T) {
 	r, err := c.AnswerText(ctx, free.ID, "f", 1, "Ship it on Friday", "page")
 	if err != nil || r.Answer.Text != "Ship it on Friday" || r.Answer.By != "page" {
 		t.Fatalf("answer: %+v %v", r.Answer, err)
+	}
+}
+
+type blockedLink struct{}
+
+func (blockedLink) Link() (string, bool) { return "usb", false }
+func (blockedLink) Problem() string {
+	return "the badge is on USB (/dev/ttyACM0), but this user may not open it"
+}
+
+func TestHealthReportsWhyTheBadgeIsBlocked(t *testing.T) {
+	srv := httptest.NewServer((&Server{Store: requests.NewStore(nil), Token: "t", Link: blockedLink{}}).Handler())
+	defer srv.Close()
+	h, err := (&Client{BaseURL: srv.URL, Token: "t"}).Health(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := h["badge"].(map[string]any)
+	if p, _ := b["problem"].(string); !strings.Contains(p, "may not open") {
+		t.Fatalf("health = %v", h)
 	}
 }
