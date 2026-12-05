@@ -19,7 +19,7 @@ import (
 	"github.com/kinncj/maple-badger/app/companion/core/service"
 )
 
-const serviceUsage = `usage: maple-badger service install [--dry-run] | uninstall | restart | status [--json] | udev`
+const serviceUsage = `usage: maple-badger service install [--dry-run] | uninstall | restart | stop | status [--json] | udev`
 
 // serviceCmd runs `maple-badger serve` at login: a launchd agent on macOS, a systemd user unit on Linux.
 func serviceCmd(args []string, out io.Writer) error {
@@ -60,6 +60,9 @@ func serviceCmd(args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if !st.Installed && st.Running {
+			return fmt.Errorf("the login service was turned off for future logins but is still running (pid %d); run `maple-badger service install` to turn it back on, or `maple-badger stop` to stop it", st.PID)
+		}
 		if !st.Installed {
 			return errors.New("no login service installed; run `maple-badger service install`")
 		}
@@ -71,6 +74,12 @@ func serviceCmd(args []string, out io.Writer) error {
 		}
 		fmt.Fprintln(out, "Restarted. The companion is up.")
 		return nil
+	case "stop":
+		stopped, err := stopService(m, out)
+		if err == nil && !stopped {
+			fmt.Fprintln(out, "The login service is not running.")
+		}
+		return err
 	case "status":
 		fs := flag.NewFlagSet("service status", flag.ExitOnError)
 		asJSON := fs.Bool("json", false, "print the state as JSON")
@@ -91,6 +100,10 @@ func serviceCmd(args []string, out io.Writer) error {
 }
 
 func printServiceStatus(out io.Writer, m *service.Manager, st service.State) {
+	if !st.Installed && st.Running {
+		fmt.Fprintf(out, "Turned off for future logins, but still running now (pid %d).\n`maple-badger stop` stops it; `maple-badger service install` turns it back on.\n", st.PID)
+		return
+	}
 	if !st.Installed {
 		fmt.Fprintln(out, "Not installed: maple-badger does not start at login. Run `maple-badger service install`.")
 		return
@@ -256,4 +269,50 @@ func waitFor(d time.Duration, ok func() bool) bool {
 		case <-time.After(250 * time.Millisecond):
 		}
 	}
+}
+
+// stopService stops the login service if it is running; stopped says whether it was.
+func stopService(m *service.Manager, out io.Writer) (bool, error) {
+	st, err := m.Status()
+	if err != nil || !st.Running {
+		return false, err
+	}
+	if err := m.Stop(); err != nil {
+		return false, err
+	}
+	waitFor(10*time.Second, func() bool { return !listening(config.DefaultAddr) })
+	if st.Installed {
+		fmt.Fprintln(out, "Stopped the login service. It starts again at your next login, or with `maple-badger service restart`.")
+	} else {
+		fmt.Fprintln(out, "Stopped the companion (the login service, already turned off for future logins).")
+	}
+	return true, nil
+}
+
+// stopCmd stops whichever companion is running: the login service through its
+// service manager (so it isn't restarted), or a terminal `serve` over the API.
+func stopCmd(out io.Writer) error {
+	if m, err := service.New(runtime.GOOS); err == nil {
+		if stopped, err := stopService(m, out); err != nil || stopped {
+			return err
+		}
+	}
+	if !listening(config.DefaultAddr) {
+		fmt.Fprintln(out, "No companion is running.")
+		return nil
+	}
+	c, err := client()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := c.Stop(ctx); err != nil {
+		return fmt.Errorf("could not ask the companion to stop (an older version?): %w; stop it with Ctrl+C where it runs", err)
+	}
+	if !waitFor(15*time.Second, func() bool { return !listening(config.DefaultAddr) }) {
+		return errors.New("asked the companion to stop, but it is still running")
+	}
+	fmt.Fprintln(out, "Stopped the companion. The badge is back on its menu.")
+	return nil
 }

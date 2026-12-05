@@ -694,7 +694,7 @@ class BlePipe:
                         got = got[1:]
                 self.inbuf.extend(got)
         elif event == 21:  # MTU exchanged
-            self.mtu = max(20, data[1] - 3)
+            self.mtu = max(20, min(512, data[1] - 3))  # 512: the longest attribute value BLE allows
 
     def advertise(self, on):
         if on == self.advertising:

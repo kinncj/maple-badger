@@ -39,9 +39,13 @@ Flags override the saved [settings](settings.md) for that run and are not saved.
 | --- | --- |
 | `maple-badger service install` | Start the companion now and at every login (launchd on macOS, a systemd user service on Linux). `--dry-run` prints the file instead |
 | `maple-badger service status` | Whether it is installed and running, and where its log is; `--json` for scripts |
-| `maple-badger service restart` | Restart it, after updating `maple-badger` |
+| `maple-badger service restart` | Restart it, after updating `maple-badger`, or start it again after a stop |
+| `maple-badger service stop` | Stop it for now; it starts again at the next login |
 | `maple-badger service uninstall` | Stop it and remove it |
 | `maple-badger service udev` | Print the Linux udev rule for the badge's USB port |
+
+`maple-badger stop` stops whichever companion is running: the login service (through launchd or systemd, so it isn't
+restarted) or a `maple-badger serve` you started in a terminal.
 
 See [Start at login](start-at-login.md).
 

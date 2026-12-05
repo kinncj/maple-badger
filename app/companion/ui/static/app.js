@@ -509,7 +509,9 @@ async function saveSettings(patch, form) {
   const btn = form.querySelector("button[type=submit]");
   btn.disabled = true;
   try {
-    const v = await api("PUT", "/v1/settings", { ...state.settings, ...patch });
+    // Send only the change: the companion keeps every field left out, so a page opened before a change made
+    // elsewhere (pairing from a terminal turns Wi-Fi on) cannot undo it.
+    const v = await api("PUT", "/v1/settings", patch);
     applyView(v);
     flash(form, "Saved");
   } catch (e) {
@@ -592,7 +594,7 @@ async function toggleTailnet() {
   const box = $("tailnet");
   box.disabled = true;
   try {
-    applyView(await api("PUT", "/v1/settings", { ...state.settings, tailnet_enabled: box.checked }));
+    applyView(await api("PUT", "/v1/settings", { tailnet_enabled: box.checked }));
     // The listener starts in the background; read its address once it has.
     setTimeout(() => reloadSettings().catch(() => {}), 800);
   } catch (e) {

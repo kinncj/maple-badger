@@ -3,6 +3,7 @@ package api
 import (
 	"errors"
 	"net/http"
+	"time"
 )
 
 // LoginService is the setup page's view of the start-at-login service. serve fills it in from
@@ -58,4 +59,18 @@ func (s *Server) putService(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
+}
+
+// stop ends this companion after answering, for `maple-badger stop` when it
+// was started from a terminal. Local only, like the rest of the setup API.
+func (s *Server) stop(w http.ResponseWriter, _ *http.Request) {
+	if s.Setup.Stop == nil {
+		writeErr(w, http.StatusNotImplemented, "unavailable", "this companion cannot be stopped over the API")
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{"stopping": true})
+	go func() {
+		time.Sleep(100 * time.Millisecond) // let the reply go out
+		s.Setup.Stop()
+	}()
 }

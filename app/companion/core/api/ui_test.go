@@ -120,6 +120,18 @@ func TestSettingsValidateAndPersist(t *testing.T) {
 	if got := st.Get(); got.HerdrEnabled || got.DefaultTTLSeconds != 60 {
 		t.Fatalf("not applied: %+v", got)
 	}
+	// Pairing elsewhere turns Wi-Fi on; a page that saves only its own change must leave it on.
+	cur := st.Saved()
+	cur.WiFiEnabled = true
+	if err := st.Save(cur); err != nil {
+		t.Fatal(err)
+	}
+	if code := put(`{"tailnet_enabled":false}`); code != http.StatusOK {
+		t.Fatalf("partial: %d", code)
+	}
+	if got := st.Saved(); !got.WiFiEnabled || got.DefaultTTLSeconds != 60 {
+		t.Fatalf("partial save changed other fields: %+v", got)
+	}
 }
 
 func TestHookConfigRendersKnownHarnessAndRejectsOthers(t *testing.T) {

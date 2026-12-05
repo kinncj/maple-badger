@@ -58,7 +58,8 @@ Usage:
   maple-badger badge   [install]          show pairing state, or put Maple Badger in the badge menu (USB)
   maple-badger pair    [--ble] [--wifi] [--wifi-ssid NAME]   key the USB badge for wireless use
   maple-badger unpair  [--id ID]          forget a badge (the USB one by default)
-  maple-badger service install [--dry-run] | uninstall | restart | status [--json]
+  maple-badger stop                       stop the running companion (the login service or a terminal serve)
+  maple-badger service install [--dry-run] | uninstall | restart | stop | status [--json]
                                           start the companion at login (launchd on macOS, systemd user unit on Linux)
   maple-badger uninstall [--dry-run] [--yes] [--keep-hooks] [--keep-data]
                                           remove the login service, badger's hooks and local data (stop serve first)
@@ -112,6 +113,8 @@ func main() {
 		err = unpair(os.Args[2:])
 	case "service":
 		err = serviceCmd(os.Args[2:], os.Stdout)
+	case "stop":
+		err = stopCmd(os.Stdout)
 	case "uninstall":
 		err = uninstall(os.Args[2:], os.Stdin, os.Stdout)
 	case "version", "--version":
@@ -271,6 +274,7 @@ func serve(args []string) error {
 	apiPort, _ := strconv.Atoi(portStr)
 	tn := newTailnetSupervisor(srv.RemoteHandler(), apiPort, settings, log)
 	srv.Setup.Tailnet = tn.status
+	srv.Setup.Stop = stop
 	go tn.run(ctx, 15*time.Second)
 	settings.OnChange(func(config.Settings) { go tn.check(ctx) })
 	wl := &wirelessSupervisor{badges: badges, store: store, settings: settings, log: log}

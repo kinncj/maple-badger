@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -12,6 +14,14 @@ func TestServiceStatusAndDryRunInstall(t *testing.T) {
 		t.Skip("no login service on " + runtime.GOOS)
 	}
 	t.Setenv("HOME", t.TempDir())
+	// Never ask the real service manager: it may know the developer's own service.
+	bin := t.TempDir()
+	for _, name := range []string{"systemctl", "launchctl"} {
+		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", bin)
 
 	var out bytes.Buffer
 	if err := serviceCmd([]string{"status"}, &out); err != nil {

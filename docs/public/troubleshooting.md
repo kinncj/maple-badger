@@ -26,6 +26,22 @@ The badge has never been paired for wireless use, or its pairing was cleared. Pl
 The companion is watching for a badge on USB. That's expected while the badge is on Bluetooth or Wi-Fi, or
 unplugged; it is logged once. When you plug a badge in, it is picked up within two seconds.
 
+## `a companion is already running` or `no login service installed`
+
+Something is already on port 7341. `maple-badger service status` says what: often it's the login service, turned off
+on the setup page but still running until you log out. `maple-badger stop` stops whatever is running; then
+`maple-badger service install` (or `serve`) starts fresh.
+
+## Bluetooth connects, then drops after a few seconds (Linux)
+
+Versions before 1.0.2 wrote Bluetooth messages in pieces too big for the badge on Linux, so the first long message
+broke the link. Update, run `maple-badger service restart`, and **Install on badge** again.
+
+## Wi-Fi stopped working after it had worked
+
+Check **Wireless** on the setup page, or `wifi_enabled` in `~/.config/badger/config.json`. Before 1.0.2, saving
+any setting on a setup page opened before you paired could switch Wi-Fi back off. Turn it on again, or pair again.
+
 ## "Badge port blocked", or `no_access`
 
 The badge is plugged in, but Linux won't let you open its serial port. The setup page shows **Badge port blocked**,

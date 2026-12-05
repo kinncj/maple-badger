@@ -275,13 +275,30 @@ func (m *Manager) write(s Spec, path string) error {
 	return os.WriteFile(path, []byte(body), 0o644)
 }
 
+// Stop stops the running service without changing what happens at login:
+// an installed service starts again at the next login (or with Restart).
+func (m *Manager) Stop() error {
+	if _, err := m.Path(); err != nil {
+		return err
+	}
+	if m.GOOS == "darwin" {
+		return m.must("launchctl", "bootout", m.target()+"/"+Label)
+	}
+	return m.must("systemctl", "--user", "stop", Unit)
+}
+
 // Restart restarts a running service, or starts a stopped one, so it runs the current binary.
 func (m *Manager) Restart() error {
 	if _, err := m.Path(); err != nil {
 		return err
 	}
 	if m.GOOS == "darwin" {
-		return m.must("launchctl", "kickstart", "-k", m.target()+"/"+Label)
+		if err := m.must("launchctl", "kickstart", "-k", m.target()+"/"+Label); err == nil {
+			return nil
+		}
+		// Not loaded (after Stop): load it again, which starts it.
+		path, _ := m.Path()
+		return m.must("launchctl", "bootstrap", m.target(), path)
 	}
 	return m.must("systemctl", "--user", "restart", Unit)
 }
@@ -327,10 +344,10 @@ func (m *Manager) Status() (State, error) {
 		return State{}, err
 	}
 	st := State{Path: path, Log: m.LogPath()}
-	if _, err := os.Stat(path); err != nil {
-		return st, nil
-	}
-	st.Installed = true
+	// Installed is the file; Running asks the service manager, because a
+	// service turned off from its own setup page keeps running until logout.
+	_, err = os.Stat(path)
+	st.Installed = err == nil
 	if m.GOOS == "darwin" {
 		out, err := m.Run("launchctl", "print", m.target()+"/"+Label)
 		if err != nil {

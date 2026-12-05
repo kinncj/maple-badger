@@ -172,8 +172,8 @@ func (b *Bridge) session(ctx context.Context, addr bluetooth.Address, id string)
 	}()
 
 	chunk := 20
-	if mtu, e := rx.GetMTU(); e == nil && int(mtu) > 23 {
-		chunk = int(mtu) - 3
+	if mtu, e := rx.GetMTU(); e == nil {
+		chunk = writeChunk(int(mtu))
 	}
 	// Tell the badge we are subscribed; it starts the handshake on this byte.
 	if _, e := rx.WriteWithoutResponse([]byte{0}); e != nil {
@@ -215,4 +215,18 @@ func (b *Bridge) session(ctx context.Context, addr bluetooth.Address, id string)
 			}
 		}
 	}
+}
+
+// maxAttr is the longest attribute value Bluetooth allows (Core spec, ATT), and
+// the size of the badge's receive buffer: a longer write arrives cut short.
+const maxAttr = 512
+
+// writeChunk is the most to write at once for a negotiated ATT MTU: the MTU
+// less the 3-byte header, never more than maxAttr. Linux (BlueZ) negotiates
+// 517, which would otherwise give 514.
+func writeChunk(mtu int) int {
+	if mtu <= 23 {
+		return 20
+	}
+	return min(mtu-3, maxAttr)
 }

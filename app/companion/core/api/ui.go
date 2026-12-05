@@ -41,6 +41,8 @@ type Setup struct {
 	Tailnet func() (url string, err error)
 	// Service is the start-at-login switch; nil where there is no service manager.
 	Service LoginService
+	// Stop ends this companion (maple-badger stop); nil disables POST /v1/stop.
+	Stop func()
 }
 
 // uiAuth issues single-use login codes (handed out only to bearer holders)
@@ -137,6 +139,7 @@ func (s *Server) registerUI(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/triage", s.triage)
 	mux.HandleFunc("GET /v1/service", s.getService)
 	mux.HandleFunc("PUT /v1/service", s.putService)
+	mux.HandleFunc("POST /v1/stop", s.stop)
 	s.registerBadge(mux)
 	if s.Setup.Assets != nil {
 		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { s.asset(w, r, "index.html") })
