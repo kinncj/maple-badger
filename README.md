@@ -98,7 +98,8 @@ running in the browser on the badge simulator, fed by a pretend companion (ADR 0
 - `make site-check` builds without the simulator and fails on any broken link, anchor or image. CI runs it.
 - User docs are `docs/public/*.md`, listed in `docs/public/_nav.json`. The badge screenshots in them come from the
   demo: `make site-shots` (needs Node, `playwright-core` and Chromium).
-- `.github/workflows/pages.yml` publishes `main`. It needs Settings > Pages > Source: GitHub Actions.
+- `.github/workflows/pages.yml` publishes `main` on every push, and the release workflow runs it after each release
+  so the site announces the new version. It needs Settings > Pages > Source: GitHub Actions.
 
 ## Make targets
 
